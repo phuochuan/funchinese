@@ -7,6 +7,8 @@ import {
   createUserLoginSession,
   validateAndTouchUserLoginSession,
 } from "@/lib/user-login-session";
+import { AUTH_BASE_PATH, AUTH_COOKIES } from "@/lib/auth-runtime";
+import { appPath } from "@/lib/app-url";
 
 type DbAuthUser = {
   id: string;
@@ -20,6 +22,9 @@ type DbAuthUser = {
 };
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
+  basePath: AUTH_BASE_PATH,
+  ...(AUTH_COOKIES ? { cookies: AUTH_COOKIES } : {}),
+
   providers: [
     CredentialsProvider({
       name: "Email và mật khẩu",
@@ -98,7 +103,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   },
 
   pages: {
-    signIn: "/login",
-    error: "/login",
+    signIn: appPath("/login"),
+    error: appPath("/login"),
   },
 });

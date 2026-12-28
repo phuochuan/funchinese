@@ -1,5 +1,7 @@
 'use client';
 
+import { apiPath, appResourceUrl } from "@/lib/app-url";
+
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -57,7 +59,7 @@ const getStoredResult = (sessionId: string): SessionData | null => {
 };
 
 function playAudio(url: string) {
-  new Audio(url).play().catch(() => {});
+  new Audio(appResourceUrl(url)).play().catch(() => {});
 }
 
 function QuestionCard({ r, index }: { r: ReviewResult; index: number }) {
@@ -126,7 +128,7 @@ function QuestionCard({ r, index }: { r: ReviewResult; index: number }) {
       {r.questionImageUrl && (
         <div className="px-4 pt-3 flex justify-center">
           <img
-            src={r.questionImageUrl}
+            src={appResourceUrl(r.questionImageUrl)}
             alt={`Minh hoạ ${r.hanzi}`}
             className="w-full max-w-xs max-h-52 rounded-2xl object-contain bg-surface-container"
           />
@@ -242,7 +244,7 @@ export default function QuizReview() {
       sessionStorage.removeItem(`quiz_result_${sessionId}`);
       return;
     }
-    fetch(`/api/practice/${sessionId}`)
+    fetch(apiPath(`/api/practice/${sessionId}`))
       .then(r => r.ok ? r.json() : null)
       .then(d => {
         if (d && Array.isArray(d.results) && d.results.length > 0) {

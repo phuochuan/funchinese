@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath } from "@/lib/app-url";
+
 import { useEffect, useState } from "react";
 import { subscribeToPushNotifications } from "@/lib/firebase-client";
 
@@ -92,7 +94,7 @@ function JoinClassModal({ onClose, onJoined }: { onClose: () => void; onJoined: 
   const lookupCode = async () => {
     if (code.length < 4) return;
     setLoading(true); setError(""); setPreview(null);
-    const res  = await fetch(`/api/classes/join?code=${code.toUpperCase()}`);
+    const res  = await fetch(apiPath(`/api/classes/join?code=${code.toUpperCase()}`));
     const data = await res.json();
     if (res.ok) setPreview(data.preview);
     else        setError(data.error ?? "Bạn kiểm tra lại mã tham gia giúp chúng mình nhé.");
@@ -101,7 +103,7 @@ function JoinClassModal({ onClose, onJoined }: { onClose: () => void; onJoined: 
 
   const join = async () => {
     setJoining(true);
-    const res = await fetch("/api/classes/join", {
+    const res = await fetch(apiPath("/api/classes/join"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ joinCode: code }),
@@ -233,7 +235,7 @@ function DailyStudyReminder() {
 
   useEffect(() => {
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Ho_Chi_Minh";
-    void fetch("/api/student/study-reminder")
+    void fetch(apiPath("/api/student/study-reminder"))
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error ?? "Không thể tải lịch nhắc");
@@ -250,7 +252,7 @@ function DailyStudyReminder() {
     try {
       if (reminder.enabled) await subscribeToPushNotifications();
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || reminder.timezone;
-      const response = await fetch("/api/student/study-reminder", {
+      const response = await fetch(apiPath("/api/student/study-reminder"), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...reminder, timezone }),
@@ -323,7 +325,7 @@ export default function StudentSchedulePage() {
 
   const fetchSchedule = async (mon: Date) => {
     setLoading(true);
-    const res  = await fetch(`/api/student/schedule?week=${localDateParam(mon)}`);
+    const res  = await fetch(apiPath(`/api/student/schedule?week=${localDateParam(mon)}`));
     const d    = await res.json();
     setData(d);
     setLoading(false);

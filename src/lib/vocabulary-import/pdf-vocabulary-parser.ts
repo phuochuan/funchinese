@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { PDFParse, type EmbeddedImage } from "pdf-parse";
 import { PdfVocabularyParserError } from "./errors";
+import { extractPdfImages, withPdfTimeout } from "./pdf-images";
+import { recoverPdfTextWithOcr, type PdfOcrOptions } from "./pdf-ocr";
 import type {
   ParsedVocabulary,
   ParsedVocabularyImage,
@@ -187,7 +189,7 @@ export function parseVocabularyPage(
         page,
         reason: text.trim()
           ? "Unable to detect Chinese vocabulary"
-          : "Page has no selectable text layer; OCR is not enabled",
+          : "Không nhận dạng được chữ trên trang; hãy kiểm tra độ rõ nét của ảnh",
       },
     };
   }
@@ -274,21 +276,33 @@ function normalizeImagesByPage(rawImages: RawImage[], totalPages: number): Map<n
   return result;
 }
 
-export async function parsePdfVocabulary(buffer: Buffer): Promise<PdfVocabularyParseResult> {
+export async function parsePdfVocabulary(
+  buffer: Buffer,
+  options: PdfOcrOptions & { ocr?: boolean } = {},
+): Promise<PdfVocabularyParseResult> {
   const parser = new PDFParse({ data: buffer });
   try {
-    const textResult = await parser.getText({ pageJoiner: "", cellSeparator: "\t" });
-    const imageResult = await parser.getImage({
-      imageThreshold: 100,
-      imageDataUrl: false,
-      imageBuffer: true,
-    });
+    const textResult = await withPdfTimeout(
+      parser.getText({ pageJoiner: "", cellSeparator: "\t" }),
+      60_000,
+      "Quá thời gian đọc PDF. Hãy thử chia file thành các phần nhỏ hơn.",
+    );
+    const originalPages = textResult.pages.map((page) => ({ page: page.num, text: page.text }));
+    const pages = options.ocr === false ? originalPages : await recoverPdfTextWithOcr(originalPages, async (page) => {
+      const rendered = await withPdfTimeout(parser.getScreenshot({
+        partial: [page], desiredWidth: 2000, imageBuffer: true, imageDataUrl: false,
+      }), 30_000, `Quá thời gian dựng ảnh trang ${page} để OCR.`);
+      const image = rendered.pages[0];
+      if (!image) throw new Error(`Không thể dựng ảnh trang ${page} để OCR.`);
+      return Buffer.from(image.data);
+    }, options);
+    const imageResult = await extractPdfImages(buffer);
     const imagesByPage = normalizeImagesByPage(toRawImages(imageResult.pages), textResult.total);
     const errors: VocabularyImportPageError[] = [];
     const vocabularies: ParsedVocabulary[] = [];
 
-    for (const page of textResult.pages) {
-      const parsed = parseVocabularyPage(page.text, page.num, imagesByPage.get(page.num) ?? []);
+    for (const page of pages) {
+      const parsed = parseVocabularyPage(page.text, page.page, imagesByPage.get(page.page) ?? []);
       if (parsed.error) errors.push(parsed.error);
       vocabularies.push(...parsed.vocabularies);
     }
@@ -297,12 +311,12 @@ export async function parsePdfVocabulary(buffer: Buffer): Promise<PdfVocabularyP
       totalPages: textResult.total,
       vocabularies,
       errors,
-      pages: textResult.pages.map((page) => ({ page: page.num, text: page.text })),
+      pages,
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown PDF parser error";
     throw new PdfVocabularyParserError(`Không thể phân tích PDF: ${message}`);
   } finally {
-    await parser.destroy().catch(() => undefined);
+    await withPdfTimeout(parser.destroy(), 5_000, "Không thể đóng bộ đọc PDF").catch(() => undefined);
   }
 }

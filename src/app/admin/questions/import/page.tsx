@@ -1,4 +1,6 @@
 "use client";
+
+import { apiPath } from "@/lib/app-url";
 import { useState, useRef, useCallback } from "react";
 import Link from "next/link";
 
@@ -70,7 +72,7 @@ export default function AdminImportPage() {
     if (!toImport.length) return;
 
     setImporting(true);
-    const res  = await fetch("/api/admin/questions/import", {
+    const res  = await fetch(apiPath("/api/admin/questions/import"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ rows: toImport, autoGenerateAudio: autoAudio }),

@@ -5,6 +5,7 @@ export const VOCABULARY_IMPORT_JOB_TTL_MS = 24 * 60 * 60 * 1000;
 export type VocabularyImportJobStage =
   | "queued"
   | "parsing_pdf"
+  | "recognizing_text"
   | "refining_vocabulary"
   | "preparing_preview"
   | "completed"

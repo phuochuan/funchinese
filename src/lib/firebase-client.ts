@@ -1,6 +1,7 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
 import { getAnalytics, isSupported as isAnalyticsSupported } from "firebase/analytics";
 import { getMessaging, getToken, isSupported as isMessagingSupported, onMessage } from "firebase/messaging";
+import { apiPath, appPath } from "@/lib/app-url";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBBYpu3BKSSXEW9r213Jy3kClfiCS2P1VU",
@@ -25,7 +26,7 @@ function isStandaloneWebApp() {
 }
 
 function reportPushClientError(code: string, message: string) {
-  void fetch("/api/student/push-subscriptions/errors", {
+  void fetch(apiPath("/api/student/push-subscriptions/errors"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ code: code.slice(0, 120), message: message.slice(0, 500) }),
@@ -66,7 +67,11 @@ export async function subscribeToPushNotifications() {
     throw new Error(message);
   }
 
-  await navigator.serviceWorker.register("/firebase-messaging-sw.js", { scope: "/" });
+  const appRoot = appPath("/");
+  const serviceWorkerScope = appRoot === "/" ? "/" : `${appRoot}/`;
+  await navigator.serviceWorker.register(appPath("/firebase-messaging-sw.js"), {
+    scope: serviceWorkerScope,
+  });
   const registration = await navigator.serviceWorker.ready;
   let token: string;
   try {
@@ -81,7 +86,7 @@ export async function subscribeToPushNotifications() {
   }
   if (!token) throw new Error("Không thể tạo mã đăng ký thông báo.");
 
-  const response = await fetch("/api/student/push-subscriptions", {
+  const response = await fetch(apiPath("/api/student/push-subscriptions"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token }),

@@ -1,11 +1,14 @@
 'use client';
 
+import { apiPath, appResourceUrl } from "@/lib/app-url";
+
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft, Trophy, CheckCircle2, XCircle, CircleHelp, Sparkles, RotateCcw, Eye, EyeOff, Pencil } from 'lucide-react';
 import { VocabularyAudioButton } from '@/components/VocabularyAudioButton';
 import { HanziWritingPractice, getPracticeCharacters } from '@/components/HanziWritingPractice';
+import { shouldRepeatFlashcardInSession } from '@/lib/flashcard';
 
 type FlashcardRating = 'again' | 'hard' | 'good' | 'easy';
 
@@ -237,7 +240,7 @@ export default function FlashcardPage() {
   const params = useParams<{ hskLevel: string }>();
   const searchParams = useSearchParams();
 
-  const hskLevel = params.hskLevel === 'all' ? null : params.hskLevel;
+  const hskLevel = params.hskLevel === 'all' ? searchParams.get('hsk') : params.hskLevel;
   const startTier = searchParams.get('tier');
   const mode = searchParams.get('mode');
 
@@ -260,7 +263,7 @@ export default function FlashcardPage() {
         const query = new URLSearchParams();
         if (hskLevel) query.set('hsk', hskLevel);
         if (mode === 'reinforce') query.set('mode', mode);
-        const url = `/api/student/flashcard${query.size > 0 ? `?${query.toString()}` : ''}`;
+        const url = apiPath(`/api/student/flashcard${query.size > 0 ? `?${query.toString()}` : ''}`);
         const response = await fetch(url, { cache: 'no-store' });
         const data = await response.json();
 
@@ -321,7 +324,7 @@ export default function FlashcardPage() {
     rating: FlashcardRating,
     firstAttempt: boolean
   ): Promise<FlashcardSaveResult> => {
-    const response = await fetch('/api/student/flashcard', {
+    const response = await fetch(apiPath('/api/student/flashcard'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ vocabId, rating, firstAttempt }),
@@ -353,7 +356,7 @@ export default function FlashcardPage() {
       const nextAttempts = (prev.attemptsById[word.id] ?? 0) + 1;
       const attemptsById = { ...prev.attemptsById, [word.id]: nextAttempts };
 
-      if (rating === 'again') {
+      if (shouldRepeatFlashcardInSession(rating)) {
         return {
           ...prev,
           queue: [...prev.queue.slice(1), word],
@@ -531,7 +534,7 @@ export default function FlashcardPage() {
 
               {currentWord.imageUrls[0] && (
                 <img
-                  src={currentWord.imageUrls[0]}
+                  src={appResourceUrl(currentWord.imageUrls[0])}
                   alt={`Minh hoạ ${currentWord.hanzi}`}
                   className="w-full max-w-[240px] h-36 object-cover rounded-2xl my-4 bg-surface-container border border-outline-variant/20"
                 />
@@ -642,7 +645,7 @@ export default function FlashcardPage() {
               >
                 <CircleHelp className="w-7 h-7" />
                 <span className="font-bold text-sm">Khó</span>
-                <span className="text-xs opacity-60">↓ Nhớ nhưng chưa chắc</span>
+                <span className="text-xs opacity-60">↓ Gặp lại cuối phiên</span>
               </button>
 
               <button

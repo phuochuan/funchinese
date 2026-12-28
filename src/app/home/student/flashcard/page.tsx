@@ -1,9 +1,19 @@
 'use client';
 
+import { apiPath } from "@/lib/app-url";
+
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronRight, Zap, CheckCircle2, BookOpen } from 'lucide-react';
+import { VocabularySetMultiSelect } from '@/components/student/VocabularySetMultiSelect';
+import {
+  readVocabularySelection,
+  serializeVocabularySelection,
+  STUDENT_VOCABULARY_SET_STORAGE_KEY,
+  type StudentVocabularySelection,
+  vocabularySelectionParam,
+} from '@/lib/student-vocabulary-set';
 
 type LevelData = {
   level: number;
@@ -18,6 +28,7 @@ type StatsData = {
   levels: LevelData[];
   totalLearned: number;
   totalVocab: number;
+  totalAvailableVocab: number;
   newWords: number;
   overdueCount: number;
   newWordsPerSession: number;
@@ -25,6 +36,7 @@ type StatsData = {
   masteryPercentage: number;
   byHsk: Record<string, { total: number; overdue: number; learned: number; mastery: number }>;
   newWordsByHsk: Record<string, number>;
+  availableByHsk: Record<string, number>;
   unlockedHskLevels: string[];
   classCount: number;
   taughtLessonCount: number;
@@ -37,7 +49,7 @@ const HSK_LEVELS = [
   { key: 'HSK4', label: 'HSK 4', color: 'text-indigo-600', dot: 'bg-indigo-500' },
   { key: 'HSK5', label: 'HSK 5', color: 'text-purple-600', dot: 'bg-purple-500' },
   { key: 'HSK6', label: 'HSK 6', color: 'text-red-600', dot: 'bg-red-500' },
-];
+] as const;
 
 function MemoryBarChart({ levels, totalLearned }: { levels: LevelData[]; totalLearned: number }) {
   const maxCount = Math.max(...levels.map((level) => level.count), 1);
@@ -100,8 +112,14 @@ function MemoryBarChart({ levels, totalLearned }: { levels: LevelData[]; totalLe
   );
 }
 
-function DailyTaskCard({ stats }: { stats: StatsData }) {
+function DailyTaskCard({ stats, selection }: { stats: StatsData; selection: StudentVocabularySelection }) {
   const router = useRouter();
+  const sessionUrl = (params: Record<string, string>) => {
+    const query = new URLSearchParams(params);
+    const hsk = vocabularySelectionParam(selection);
+    if (hsk) query.set('hsk', hsk);
+    return `/home/student/flashcard/all?${query.toString()}`;
+  };
   const overdueCount = stats.overdueCount ?? stats.levels[1]?.count ?? 0;
   const newCount = stats.newWords;
   const nextNewWords = stats.nextNewWords;
@@ -155,7 +173,7 @@ function DailyTaskCard({ stats }: { stats: StatsData }) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <button
-          onClick={() => router.push('/home/student/flashcard/all?tier=overdue')}
+          onClick={() => router.push(sessionUrl({ tier: 'overdue' }))}
           disabled={overdueCount === 0}
           className="flex items-center justify-center gap-2 py-3 bg-red-500 hover:bg-red-400 disabled:bg-white/10 disabled:text-white/40 rounded-xl text-white font-bold text-sm transition-all"
         >
@@ -163,7 +181,7 @@ function DailyTaskCard({ stats }: { stats: StatsData }) {
           Ôn {overdueCount} từ đến hạn
         </button>
         <button
-          onClick={() => router.push('/home/student/flashcard/all?tier=new')}
+          onClick={() => router.push(sessionUrl({ tier: 'new' }))}
           disabled={nextNewWords === 0}
           className="flex items-center justify-center gap-2 py-3 bg-blue-500 hover:bg-blue-400 disabled:bg-white/10 disabled:text-white/40 rounded-xl text-white font-bold text-sm transition-all"
         >
@@ -175,7 +193,7 @@ function DailyTaskCard({ stats }: { stats: StatsData }) {
       {overdueCount === 0 && nextNewWords === 0 && (
         <div className="flex gap-2 mt-2">
           <button
-            onClick={() => router.push('/home/student/flashcard/all?mode=reinforce')}
+            onClick={() => router.push(sessionUrl({ mode: 'reinforce' }))}
             className="w-full flex items-center justify-center gap-2 py-3 bg-white/10 hover:bg-white/20 rounded-xl text-white font-bold text-sm transition-all"
           >
             <CheckCircle2 className="w-4 h-4" />
@@ -195,14 +213,17 @@ function DailyTaskCard({ stats }: { stats: StatsData }) {
   );
 }
 
-function HskBreakdown({ stats }: { stats: StatsData }) {
+function HskBreakdown({ stats, selection }: { stats: StatsData; selection: StudentVocabularySelection }) {
   const unlocked = new Set(stats.unlockedHskLevels ?? []);
+  const visibleLevels = selection
+    ? HSK_LEVELS.filter((level) => selection.includes(level.key))
+    : HSK_LEVELS;
   return (
     <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 overflow-hidden">
       <div className="px-5 py-4 border-b border-outline-variant/20">
         <h3 className="text-sm font-bold text-on-surface">Chi tiết từng cấp độ</h3>
       </div>
-      {HSK_LEVELS.map((level, index) => {
+      {visibleLevels.map((level, index) => {
         const data = stats.byHsk[level.key];
         const overdue = data?.overdue ?? 0;
         const total = data?.total ?? 0;
@@ -243,33 +264,18 @@ function HskBreakdown({ stats }: { stats: StatsData }) {
               </span>
             )}
 
-            <ChevronRight className={`w-4 h-4 flex-shrink-0 ${disabled ? 'text-on-surface-variant/20' : 'text-on-surface-variant'}`} />
           </>
         );
 
-        if (disabled) {
-          return (
-            <div
-              key={level.key}
-              className={`flex items-center gap-3 px-5 py-3.5 ${
-                index > 0 ? 'border-t border-outline-variant/10' : ''
-              }`}
-            >
-              {content}
-            </div>
-          );
-        }
-
         return (
-          <Link
+          <div
             key={level.key}
-            href={`/home/student/flashcard/${level.key}`}
-            className={`flex items-center gap-3 px-5 py-3.5 hover:bg-surface-container transition-colors ${
+            className={`flex items-center gap-3 px-5 py-3.5 ${
               index > 0 ? 'border-t border-outline-variant/10' : ''
             }`}
           >
             {content}
-          </Link>
+          </div>
         );
       })}
     </div>
@@ -279,11 +285,25 @@ function HskBreakdown({ stats }: { stats: StatsData }) {
 export default function FlashcardLibrary() {
   const [stats, setStats] = useState<StatsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [selection, setSelection] = useState<StudentVocabularySelection>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const savedSelection = readVocabularySelection(window.localStorage.getItem(STUDENT_VOCABULARY_SET_STORAGE_KEY));
+      if (savedSelection) {
+        setLoading(true);
+        setSelection(savedSelection);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
 
-    fetch('/api/student/flashcard/stats')
+    const selectedHsk = vocabularySelectionParam(selection);
+    const query = selectedHsk ? `?hsk=${encodeURIComponent(selectedHsk)}` : '';
+    fetch(apiPath(`/api/student/flashcard/stats${query}`))
       .then((response) => response.json())
       .then((data) => {
         if (cancelled) return;
@@ -298,7 +318,13 @@ export default function FlashcardLibrary() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [selection]);
+
+  const selectVocabularySet = (next: StudentVocabularySelection) => {
+    setLoading(true);
+    setSelection(next);
+    window.localStorage.setItem(STUDENT_VOCABULARY_SET_STORAGE_KEY, serializeVocabularySelection(next));
+  };
 
   if (loading) {
     return (
@@ -319,7 +345,7 @@ export default function FlashcardLibrary() {
     );
   }
 
-  if (stats.totalVocab === 0) {
+  if (stats.totalAvailableVocab === 0) {
     return (
       <div className="min-h-screen bg-surface-container flex flex-col items-center justify-center px-6">
         <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 p-8 max-w-md text-center">
@@ -358,9 +384,24 @@ export default function FlashcardLibrary() {
       </div>
 
       <div className="max-w-3xl mx-auto px-6 py-6 space-y-5">
-        <DailyTaskCard stats={stats} />
+        <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 p-5">
+          <VocabularySetMultiSelect
+            id="flashcard-vocabulary-set"
+            label="Tập từ vựng muốn học"
+            value={selection}
+            onChange={selectVocabularySet}
+            options={HSK_LEVELS.map((level) => ({
+              value: level.key,
+              label: level.label,
+              count: stats.availableByHsk[level.key] ?? 0,
+              disabled: !stats.unlockedHskLevels.includes(level.key) || (stats.availableByHsk[level.key] ?? 0) === 0,
+            }))}
+            hint="Có thể chọn nhiều cấp HSK. Toàn bộ số liệu, Flashcard và Quiz sẽ dùng đúng tập đã chọn."
+          />
+        </div>
+        <DailyTaskCard stats={stats} selection={selection} />
         {stats.levels.length > 0 && <MemoryBarChart levels={stats.levels} totalLearned={stats.totalLearned} />}
-        <HskBreakdown stats={stats} />
+        <HskBreakdown stats={stats} selection={selection} />
 
         <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 p-4">
           <h3 className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-3">

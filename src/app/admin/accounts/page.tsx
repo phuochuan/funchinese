@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath } from "@/lib/app-url";
+
 import { useEffect, useMemo, useState } from "react";
 
 type Role = "teacher" | "student";
@@ -103,7 +105,7 @@ function AccountFormModal({
     setSaving(true);
     setError("");
 
-    const url = mode === "create" ? "/api/admin/accounts" : `/api/admin/accounts/${account?.id}`;
+    const url = apiPath(mode === "create" ? "/api/admin/accounts" : `/api/admin/accounts/${account?.id}`);
     const method = mode === "create" ? "POST" : "PATCH";
     const response = await fetch(url, {
       method,
@@ -228,7 +230,7 @@ export default function AdminAccountsPage() {
     if (q.trim()) query.set("q", q.trim());
     if (role) query.set("role", role);
 
-    const response = await fetch(`/api/admin/accounts?${query.toString()}`);
+    const response = await fetch(apiPath(`/api/admin/accounts?${query.toString()}`));
     const data = await response.json();
     if (response.ok) {
       setAccounts(data.accounts ?? []);
@@ -269,7 +271,7 @@ export default function AdminAccountsPage() {
 
   const toggleEnabled = async (account: AccountItem) => {
     setBusyId(account.id);
-    const response = await fetch(`/api/admin/accounts/${account.id}`, {
+    const response = await fetch(apiPath(`/api/admin/accounts/${account.id}`), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ enabled: !(account.enabled ?? true) }),
@@ -291,7 +293,7 @@ export default function AdminAccountsPage() {
 
   const resetPassword = async (account: AccountItem) => {
     setBusyId(account.id);
-    const response = await fetch(`/api/admin/accounts/${account.id}/reset-password`, {
+    const response = await fetch(apiPath(`/api/admin/accounts/${account.id}/reset-password`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ temporary: true }),

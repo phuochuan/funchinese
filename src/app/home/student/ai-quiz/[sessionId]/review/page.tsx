@@ -1,5 +1,7 @@
 "use client";
 
+import { appResourceUrl } from "@/lib/app-url";
+
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Sparkles, CheckCircle2, XCircle, Volume2 } from "lucide-react";
@@ -176,7 +178,7 @@ export default function AiQuizReview() {
                     </span>
                   </div>
                   {q?.audioUrl && (
-                    <button onClick={() => new Audio(q.audioUrl!).play().catch(() => {})}
+                    <button onClick={() => new Audio(appResourceUrl(q.audioUrl!)).play().catch(() => {})}
                       className="w-8 h-8 flex items-center justify-center rounded-full bg-white/50 hover:bg-white transition-colors">
                       <Volume2 className="w-4 h-4 text-purple-600" />
                     </button>

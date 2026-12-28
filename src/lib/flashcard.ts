@@ -52,6 +52,14 @@ export function isCorrectRating(rating: FlashcardRating): boolean {
   return rating !== "again";
 }
 
+export function shouldRepeatFlashcardInSession(rating: FlashcardRating): boolean {
+  return rating === "again" || rating === "hard";
+}
+
+export function completesFlashcardInSession(rating: FlashcardRating): boolean {
+  return !shouldRepeatFlashcardInSession(rating);
+}
+
 export function hasStartedFlashcardReview(record: Pick<FlashcardReviewRecord, "timesCorrect" | "timesWrong">): boolean {
   return record.timesCorrect > 0 || record.timesWrong > 0;
 }

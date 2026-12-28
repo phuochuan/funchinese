@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath } from "@/lib/app-url";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -12,7 +14,7 @@ export default function MockExamPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("/api/student/exams", { cache: "no-store" })
+    fetch(apiPath("/api/student/exams"), { cache: "no-store" })
       .then(async (response) => { const data = await response.json(); if (!response.ok) throw new Error(data.error); setExams(data.exams ?? []); setLevel(data.eligibleLevel ?? null); })
       .catch((reason) => setError(reason instanceof Error ? reason.message : String(reason)))
       .finally(() => setLoading(false));

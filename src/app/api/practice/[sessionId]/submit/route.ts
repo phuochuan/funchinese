@@ -254,7 +254,7 @@ export async function POST(
       data: {
         userId: dbUser.id,
         mode: "quiz",
-        source: `class-personalized:HSK${session.level}`,
+        source: session.level === 0 ? "class-personalized:all" : `class-personalized:HSK${session.level}`,
         totalQ,
         correctQ: correctCount,
         xpEarned,

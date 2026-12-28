@@ -1,4 +1,6 @@
 "use client";
+
+import { apiPath } from "@/lib/app-url";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LEARNING_QUOTES } from "@/lib/learning-quotes";
@@ -126,7 +128,7 @@ export default function StudentAssignmentsPage() {
 
   useEffect(() => {
     setLoading(true);
-    fetch(`/api/student/assignments?filter=${filter}`)
+    fetch(apiPath(`/api/student/assignments?filter=${filter}`))
       .then(r => r.json())
       .then(d => {
         setItems(d.assignments ?? []);

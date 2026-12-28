@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { apiPath } from '@/lib/app-url';
 
 export type ThemeName = 'red' | 'blue' | 'green' | 'purple' | 'orange' | 'teal' | 'pink';
 
@@ -107,7 +108,7 @@ export function AdminThemeProvider({ children }: { children: React.ReactNode }) 
 
   // Load theme from API on mount
   useEffect(() => {
-    fetch('/api/admin/settings/theme')
+    fetch(apiPath('/api/admin/settings/theme'))
       .then(r => r.json())
       .then(d => {
         const t = resolveThemeName(d.theme);
@@ -122,7 +123,7 @@ export function AdminThemeProvider({ children }: { children: React.ReactNode }) 
     applyTheme(t);
     setThemeState(t);
     try {
-      await fetch('/api/admin/settings/theme', {
+      await fetch(apiPath('/api/admin/settings/theme'), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ theme: t }),

@@ -1,5 +1,5 @@
 // src/app/api/student/flashcard/stats/route.ts
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import type { HskLevel } from "@prisma/client";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -11,10 +11,11 @@ import {
   NEW_WORDS_PER_SESSION,
 } from "@/lib/flashcard";
 import { buildEligibleVocabularyWhere, getStudentLearningScope } from "@/lib/flashcard-server";
+import { parseVocabularySelectionParam } from "@/lib/student-vocabulary-set";
 
 const HSK_LEVELS: HskLevel[] = ["HSK1", "HSK2", "HSK3", "HSK4", "HSK5", "HSK6"];
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const authSession = await auth();
   if (!authSession?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -28,11 +29,16 @@ export async function GET() {
 
   const userId = dbUser.id;
   const scope = await getStudentLearningScope(userId);
+  const selectedHsk = parseVocabularySelectionParam(req.nextUrl.searchParams.get("hsk"));
   const eligibleIds = scope.vocabularyIds;
-  const eligibleVocab = await prisma.vocabulary.findMany({
+  const allEligibleVocab = await prisma.vocabulary.findMany({
     where: buildEligibleVocabularyWhere(eligibleIds),
     select: { id: true, hskLevel: true },
   });
+  const selectedHskSet = selectedHsk ? new Set<HskLevel>(selectedHsk) : null;
+  const eligibleVocab = selectedHskSet
+    ? allEligibleVocab.filter((vocab) => selectedHskSet.has(vocab.hskLevel))
+    : allEligibleVocab;
   const eligibleVocabIds = eligibleVocab.map((vocab) => vocab.id);
   const totalVocab = eligibleVocab.length;
 
@@ -71,8 +77,10 @@ export async function GET() {
   levelCounts[0] = Math.max(0, totalVocab - reviewedIds.size);
 
   const newWordsByHsk: Record<string, number> = {};
+  const availableByHsk: Record<string, number> = {};
   for (const level of HSK_LEVELS) {
     newWordsByHsk[level] = byHsk[level].total - byHsk[level].learned;
+    availableByHsk[level] = allEligibleVocab.filter((vocab) => vocab.hskLevel === level).length;
   }
 
   const totalLearned = reviewedIds.size;
@@ -87,6 +95,7 @@ export async function GET() {
     })),
     totalLearned,
     totalVocab,
+    totalAvailableVocab: allEligibleVocab.length,
     newWords,
     overdueCount,
     newWordsPerSession: NEW_WORDS_PER_SESSION,
@@ -94,6 +103,7 @@ export async function GET() {
     masteryPercentage,
     byHsk,
     newWordsByHsk,
+    availableByHsk,
     unlockedHskLevels: scope.hskLevels,
     classCount: scope.classIds.length,
     taughtLessonCount: scope.taughtLessonIds.length,

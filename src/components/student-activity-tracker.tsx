@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { redirectToLogin } from "@/lib/client-session";
+import { apiPath, stripAppBasePath } from "@/lib/app-url";
 
 const HEARTBEAT_INTERVAL_MS = 60_000;
 
 export function UserActivityTracker() {
-  const pathname = usePathname();
+  const pathname = stripAppBasePath(usePathname());
   const interactedRef = useRef(true);
   const sendingRef = useRef(false);
 
@@ -18,12 +20,16 @@ export function UserActivityTracker() {
     sendingRef.current = true;
 
     try {
-      const response = await fetch("/api/activity/heartbeat", {
+      const response = await fetch(apiPath("/api/activity/heartbeat"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pathname, interacted }),
         cache: "no-store",
       });
+      if (response.status === 401) {
+        redirectToLogin("session_expired");
+        return;
+      }
       if (!response.ok) interactedRef.current ||= interacted;
     } catch {
       interactedRef.current ||= interacted;

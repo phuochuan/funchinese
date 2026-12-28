@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath } from "@/lib/app-url";
+
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -12,12 +14,12 @@ export default function ExamStartPage() {
   const [data, setData] = useState<ExamPayload | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { fetch(`/api/student/exams/${examId}`, { cache: "no-store" }).then(async (response) => { const value = await response.json(); if (!response.ok) throw new Error(value.error); setData(value); }).catch((reason) => setError(reason.message)); }, [examId]);
+  useEffect(() => { fetch(apiPath(`/api/student/exams/${examId}`), { cache: "no-store" }).then(async (response) => { const value = await response.json(); if (!response.ok) throw new Error(value.error); setData(value); }).catch((reason) => setError(reason.message)); }, [examId]);
 
   async function start(mode: "LEARNING" | "EXAM") {
     setBusy(true); setError("");
     try {
-      const response = await fetch(`/api/student/exams/${examId}/attempts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode }) });
+      const response = await fetch(apiPath(`/api/student/exams/${examId}/attempts`), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode }) });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Không thể bắt đầu");
       router.push(`/home/student/mock-exam/attempts/${payload.attemptId}`);

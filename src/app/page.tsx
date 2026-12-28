@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { appPath } from "@/lib/app-url";
 import { useState } from "react";
 
 // ─── Shared style ─────────────────────────────────────────────────────────────
@@ -42,7 +43,7 @@ function Navbar() {
       <div className="container mx-auto h-full px-6 flex items-center justify-between">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2">
-          <Image src="/funchinese-logo.png" alt="funchinese" width={32} height={32} className="object-contain" />
+          <Image src={appPath("/funchinese-logo.png")} alt="funchinese" width={32} height={32} className="object-contain" />
           <span className="text-xl font-extrabold tracking-tight text-primary">
             fun<span className="text-secondary">chinese</span>
           </span>
@@ -496,7 +497,7 @@ function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
           <div className="md:col-span-1">
             <div className="flex items-center gap-2 mb-4">
-              <Image src="/funchinese-logo.png" alt="funchinese" width={32} height={32} className="object-contain" />
+              <Image src={appPath("/funchinese-logo.png")} alt="funchinese" width={32} height={32} className="object-contain" />
               <span className="text-xl font-extrabold text-primary">
                 fun<span className="text-secondary">chinese</span>
               </span>

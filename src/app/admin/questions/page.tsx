@@ -1,4 +1,6 @@
 "use client";
+
+import { apiPath, appPath, appResourceUrl } from "@/lib/app-url";
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 
@@ -66,7 +68,7 @@ function QuestionModal({ initial, onClose, onSaved }: {
   const generateAudio = async () => {
     if (!form.hanzi) return;
     setGeneratingAudio(true);
-    const res  = await fetch("/api/admin/questions/generate-audio", {
+    const res  = await fetch(apiPath("/api/admin/questions/generate-audio"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: form.hanzi }),
@@ -83,7 +85,7 @@ function QuestionModal({ initial, onClose, onSaved }: {
       ? [form.optionA, form.optionB, form.optionC, form.optionD].filter(Boolean)
       : null;
 
-    const url    = isEdit ? `/api/admin/questions/${initial!.id}` : "/api/admin/questions";
+    const url    = apiPath(isEdit ? `/api/admin/questions/${initial!.id}` : "/api/admin/questions");
     const method = isEdit ? "PUT" : "POST";
     const res    = await fetch(url, {
       method,
@@ -139,7 +141,7 @@ function QuestionModal({ initial, onClose, onSaved }: {
 
             {form.questionImageUrl && (
               <img
-                src={form.questionImageUrl}
+                src={appResourceUrl(form.questionImageUrl)}
                 alt="preview"
                 className="mt-2 max-h-40 rounded-lg border border-outline-variant/20"
               />
@@ -166,7 +168,7 @@ function QuestionModal({ initial, onClose, onSaved }: {
                   {generatingAudio ? "..." : "Generate"}
                 </button>
                 {audioUrl && (
-                  <button onClick={() => new Audio(audioUrl).play()}
+                  <button onClick={() => new Audio(appResourceUrl(audioUrl)).play()}
                     className="w-10 h-full flex items-center justify-center rounded-xl bg-secondary/10 text-secondary hover:bg-secondary/20">
                     <span className="material-symbols-outlined" style={{ fontSize: 18, fontVariationSettings: "'FILL' 1" }}>volume_up</span>
                   </button>
@@ -294,7 +296,7 @@ export default function AdminQuestionsPage() {
     const params = new URLSearchParams({ q, page: String(p), limit: "20" });
     if (hsk)  params.set("hsk",  hsk);
     if (type) params.set("type", type);
-    const res  = await fetch(`/api/admin/questions?${params}`);
+    const res  = await fetch(apiPath(`/api/admin/questions?${params}`));
     const data = await res.json();
     setQuestions(data.questions ?? []);
     setStats(data.stats ?? []);
@@ -311,7 +313,7 @@ export default function AdminQuestionsPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Xoá câu hỏi này?")) return;
-    await fetch(`/api/admin/questions/${id}`, { method: "DELETE" });
+    await fetch(apiPath(`/api/admin/questions/${id}`), { method: "DELETE" });
     fetchQ();
   };
 
@@ -408,7 +410,7 @@ export default function AdminQuestionsPage() {
                   {/* Question image thumbnail */}
                   {q.questionImageUrl && (
                     <img
-                      src={q.questionImageUrl}
+                      src={appResourceUrl(q.questionImageUrl)}
                       alt="img"
                       className="w-12 h-12 rounded-lg object-cover border border-outline-variant/20 mb-1.5"
                     />
@@ -421,7 +423,7 @@ export default function AdminQuestionsPage() {
                   )}
                   {/* Audio */}
                   {q.audioUrl && (
-                    <button onClick={() => new Audio(q.audioUrl!).play()}
+                    <button onClick={() => new Audio(appResourceUrl(q.audioUrl!)).play()}
                       className="w-6 h-6 rounded-full bg-secondary/10 flex items-center justify-center hover:bg-secondary/20 mt-1 transition-colors">
                       <span className="material-symbols-outlined text-secondary" style={{ fontSize: 13, fontVariationSettings: "'FILL' 1" }}>volume_up</span>
                     </button>
@@ -526,7 +528,7 @@ export default function AdminQuestionsPage() {
           </div>
         ))}
         <div className="bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant/30 p-5 flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-surface-container transition-colors"
-          onClick={() => window.location.href = "/admin/questions/import"}>
+          onClick={() => window.location.href = appPath("/admin/questions/import")}>
           <span className="material-symbols-outlined text-on-surface-variant/40" style={{ fontSize: 28 }}>upload_file</span>
           <p className="text-xs font-bold text-on-surface-variant">Bulk Import</p>
           <p className="text-[10px] text-on-surface-variant/60">CSV, Excel, or JSON</p>

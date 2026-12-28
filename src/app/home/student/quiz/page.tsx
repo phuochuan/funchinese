@@ -1,8 +1,19 @@
 'use client';
 
+import { apiPath } from "@/lib/app-url";
+
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, Target } from 'lucide-react';
+import { Target } from 'lucide-react';
+import { VocabularySetMultiSelect } from '@/components/student/VocabularySetMultiSelect';
+import {
+  readVocabularySelection,
+  serializeVocabularySelection,
+  STUDENT_VOCABULARY_SET_STORAGE_KEY,
+  type HskVocabularySet,
+  type StudentVocabularySelection,
+  vocabularySelectionLabel,
+} from '@/lib/student-vocabulary-set';
 
 type LevelAccess = {
   level: number;
@@ -21,7 +32,7 @@ type AccessData = {
 export default function PracticeSetup() {
   const router = useRouter();
   const [duration, setDuration] = useState(10);
-  const [level, setLevel] = useState(1);
+  const [selection, setSelection] = useState<StudentVocabularySelection>(null);
   const [access, setAccess] = useState<AccessData | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadingAccess, setLoadingAccess] = useState(true);
@@ -29,7 +40,7 @@ export default function PracticeSetup() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/practice/start')
+    fetch(apiPath('/api/practice/start'))
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error ?? 'Không tải được dữ liệu quiz');
@@ -38,7 +49,7 @@ export default function PracticeSetup() {
       .then((data) => {
         if (cancelled) return;
         setAccess(data);
-        setLevel(data.defaultLevel ?? 1);
+        setSelection(readVocabularySelection(window.localStorage.getItem(STUDENT_VOCABULARY_SET_STORAGE_KEY)));
         setLoadingAccess(false);
       })
       .catch(() => {
@@ -49,17 +60,27 @@ export default function PracticeSetup() {
     return () => { cancelled = true; };
   }, []);
 
-  const selectedLevel = access?.levels.find((item) => item.level === level);
-  const canStart = Boolean(selectedLevel?.unlocked && selectedLevel.wordCount > 0);
+  const totalWordCount = access?.levels.reduce((sum, item) => sum + item.wordCount, 0) ?? 0;
+  const selectedWordCount = selection
+    ? access?.levels
+        .filter((item) => selection.includes(item.hskLevel as HskVocabularySet))
+        .reduce((sum, item) => sum + item.wordCount, 0) ?? 0
+    : totalWordCount;
+  const canStart = selectedWordCount > 0;
+
+  const selectVocabularySet = (next: StudentVocabularySelection) => {
+    setSelection(next);
+    window.localStorage.setItem(STUDENT_VOCABULARY_SET_STORAGE_KEY, serializeVocabularySelection(next));
+  };
 
   const startPractice = async () => {
     if (!canStart) return;
     setLoading(true);
     try {
-      const res = await fetch('/api/practice/start', {
+      const res = await fetch(apiPath('/api/practice/start'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ durationMinutes: duration, level }),
+        body: JSON.stringify({ durationMinutes: duration, hskLevels: selection }),
       });
       const data = await res.json();
 
@@ -89,9 +110,9 @@ export default function PracticeSetup() {
           <div className="bg-surface-container-lowest px-4 py-2 rounded-xl shadow-sm border border-outline-variant/20 flex items-center gap-2">
             <Target className="w-5 h-5 text-primary" />
             <div>
-              <div className="text-sm font-medium text-on-surface">HSK {level}</div>
+              <div className="text-sm font-medium text-on-surface">{vocabularySelectionLabel(selection)}</div>
               <div className="text-xs text-on-surface-variant">
-                {selectedLevel?.wordCount ?? 0} từ đã mở
+                {selectedWordCount} từ đã mở
               </div>
             </div>
           </div>
@@ -118,33 +139,19 @@ export default function PracticeSetup() {
               <h2 className="text-2xl font-bold text-on-surface mb-6">Thiết lập buổi luyện tập</h2>
 
               <div className="mb-8">
-                <label className="block text-sm font-medium text-on-surface-variant mb-3">
-                  Trình độ đang mở theo lớp
-                </label>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                  {(access?.levels ?? []).map((item) => {
-                    const disabled = !item.unlocked || item.wordCount === 0;
-                    return (
-                      <button
-                        key={item.level}
-                        onClick={() => !disabled && setLevel(item.level)}
-                        disabled={disabled}
-                        className={`relative py-4 rounded-2xl font-semibold transition-all border ${
-                          level === item.level
-                            ? 'bg-primary text-on-primary shadow-md scale-105 border-primary'
-                            : disabled
-                              ? 'bg-surface-container text-on-surface-variant/40 border-outline-variant/10 cursor-not-allowed'
-                              : 'bg-surface-container hover:bg-surface-container-high text-on-surface border-outline-variant/10'
-                        }`}
-                      >
-                        <span className="block">HSK {item.level}</span>
-                        <span className="block text-xs opacity-70 mt-1">{item.wordCount} từ</span>
-                        {disabled && <Lock className="absolute right-3 top-3 w-4 h-4 opacity-50" />}
-                      </button>
-                    );
-                  })}
-                </div>
+                <VocabularySetMultiSelect
+                  id="quiz-vocabulary-set"
+                  label="Tập từ vựng muốn luyện"
+                  value={selection}
+                  onChange={selectVocabularySet}
+                  options={(access?.levels ?? []).map((item) => ({
+                    value: item.hskLevel as HskVocabularySet,
+                    label: `HSK ${item.level}`,
+                    count: item.wordCount,
+                    disabled: !item.unlocked || item.wordCount === 0,
+                  }))}
+                  hint="Có thể chọn nhiều cấp HSK. Lựa chọn này được dùng chung với Flashcard."
+                />
 
                 {loadingAccess && (
                   <p className="text-sm text-on-surface-variant mt-3">Đang kiểm tra lớp học...</p>

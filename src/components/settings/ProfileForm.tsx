@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useDarkMode, ColorMode } from "@/hooks/useDarkMode";
+import { apiPath, appResourceUrl } from "@/lib/app-url";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type Gender = "male" | "female" | "other" | "prefer_not_to_say";
@@ -145,14 +146,14 @@ function AvatarUpload({
     try {
       const fd = new FormData();
       fd.append("avatar", file);
-      const res = await fetch("/api/profile/avatar", { method: "PATCH", body: fd });
+      const res = await fetch(apiPath("/api/profile/avatar"), { method: "PATCH", body: fd });
       const json = await res.json();
 
       if (!res.ok) throw new Error(json.error ?? "Chúng mình chưa thể tải ảnh lên. Bạn thử lại nhé.");
 
       onSuccess(json.avatar); // null = removed
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Chúng mình chưa thể tải ảnh lên. Bạn thử lại nhé.");
       setPreview(avatar); // revert on error
     } finally {
       setUploading(false);
@@ -203,7 +204,7 @@ function AvatarUpload({
         )}
 
         {preview ? (
-          <img src={preview} alt={name} className="w-full h-full object-cover" />
+          <img src={appResourceUrl(preview)} alt={name} className="w-full h-full object-cover" />
         ) : (
           initials
         )}
@@ -229,7 +230,7 @@ function AvatarUpload({
           type="button"
           onClick={() => {
             setPreview(null);
-            fetch("/api/profile/avatar", { method: "PATCH", body: new FormData() })
+            fetch(apiPath("/api/profile/avatar"), { method: "PATCH", body: new FormData() })
               .then((r) => r.json())
               .then((j) => onSuccess(j.avatar));
           }}
@@ -263,7 +264,7 @@ export function ProfileForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    fetch("/api/profile", { cache: "no-store" })
+    fetch(apiPath("/api/profile"), { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
         setData(d);
@@ -307,7 +308,7 @@ export function ProfileForm() {
     setError(null);
 
     try {
-      const res = await fetch("/api/profile", {
+      const res = await fetch(apiPath("/api/profile"), {
         method:  "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, bio, phone, dateOfBirth, gender }),
@@ -320,8 +321,8 @@ export function ProfileForm() {
 
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
-    } catch (err: any) {
-      setError(err.message ?? "Có một chút trục trặc rồi. Bạn thử lại giúp chúng mình nhé.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Có một chút trục trặc rồi. Bạn thử lại giúp chúng mình nhé.");
     } finally {
       setSaving(false);
     }

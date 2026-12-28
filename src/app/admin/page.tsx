@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath, appResourceUrl } from "@/lib/app-url";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
@@ -117,7 +119,7 @@ export default function AdminDashboard() {
   const [error, setError]     = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/admin/dashboard")
+    fetch(apiPath("/api/admin/dashboard"))
       .then(r => r.json())
       .then(d => {
         if (d.error) throw new Error(d.error);
@@ -225,7 +227,7 @@ export default function AdminDashboard() {
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-bold text-white
                       ${["bg-primary","bg-secondary","bg-tertiary","bg-error","bg-amber-500"][idx % 5]}`}>
                       {s.student.image
-                        ? <img src={s.student.image} alt="" className="w-full h-full object-cover rounded-full" />
+                        ? <img src={appResourceUrl(s.student.image)} alt="" className="w-full h-full object-cover rounded-full" />
                         : initials(s.student.name)
                       }
                     </div>

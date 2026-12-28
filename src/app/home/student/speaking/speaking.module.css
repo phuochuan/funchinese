@@ -1,0 +1,67 @@
+.room {
+  color: #292544;
+  background: #faf9ff;
+  border: 1px solid #e5e0f4;
+  box-shadow: 0 16px 56px -24px #7661a83b;
+  isolation: isolate;
+}
+
+.ambience { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.lavenderGlow, .mintGlow { position: absolute; width: 75%; height: 80%; border-radius: 50%; filter: blur(65px); animation: drift 18s ease-in-out infinite alternate; }
+.lavenderGlow { top: -35%; left: -20%; background: #ddd2ff9c; }
+.mintGlow { bottom: -35%; right: -20%; background: #c8f4e8ad; animation-delay: -9s; }
+.grid { position: absolute; inset: 0; opacity: .3; background-image: radial-gradient(#a99bc4 0.8px, transparent 0.8px); background-size: 24px 24px; mask-image: linear-gradient(transparent, #000 50%, transparent); }
+.header { background: #ffffff80; border-bottom: 1px solid #e9e3f4; }
+.level { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 6px; background: #ede9fe; color: #6d28d9; font-weight: 800; }
+.toolbarButton, .secondaryButton { display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #ded7ee; background: #ffffffb3; color: #615577; transition: background .2s, transform .2s, box-shadow .2s; }
+.toolbarButton { min-width: 40px; height: 40px; padding: 0 12px; border-radius: 14px; font-size: 12px; font-weight: 700; }
+.toolbarButton[aria-pressed="true"] { color: #6d28d9; background: #ede9fe; border-color: #c4b5fd; }
+.toolbarButton:hover, .secondaryButton:hover { background: #ede9fe; transform: translateY(-2px); }
+.room button:focus-visible { outline: 3px solid #7c3aed; outline-offset: 4px; }
+.partner { position: relative; display: flex; width: 238px; height: 238px; align-items: center; justify-content: center; margin-top: 10px; }
+.halo { position: absolute; inset: 22px; border-radius: 50%; background: linear-gradient(145deg, #e9deff, #e0f8ef); box-shadow: 0 0 60px #c4b5fd40; transition: background .5s; }
+.orbit { position: absolute; inset: 4px; border: 1px solid #d8cdee; border-radius: 50%; }
+.orbit::after { content: ""; position: absolute; top: 30px; right: 23px; width: 9px; height: 9px; border-radius: 50%; background: #a78bfa; box-shadow: 0 0 0 5px #ede9fe; }
+.avatar { position: relative; width: 190px; height: 190px; animation: float 5s ease-in-out infinite; }
+.robot { width: 100%; height: 100%; filter: drop-shadow(0 10px 8px #7c3aed18); }
+.eyes { transform-box: fill-box; transform-origin: center; animation: blink 6s infinite; }
+.sparkleOne, .sparkleTwo { position: absolute; color: #a78bfa; animation: float 4s ease-in-out infinite; }
+.sparkleOne { top: 21px; left: 13px; }
+.sparkleTwo { bottom: 38px; right: 4px; color: #2a9e89; animation-delay: -2s; }
+.partnerBadge { position: absolute; bottom: 0; display: flex; align-items: center; gap: 7px; padding: 8px 13px; background: #fff; border: 1px solid #e8e1f3; border-radius: 99px; color: #5c4a7e; font-size: 11px; font-weight: 800; box-shadow: 0 4px 12px #4c1d9510; }
+.partnerBadge > span { width: 6px; height: 6px; background: #169b7d; border-radius: 50%; }
+.waveform { display: flex; align-items: center; justify-content: center; gap: 4px; height: 24px; margin-top: 12px; }
+.waveform span { width: 4px; height: 5px; border-radius: 4px; background: #b4a2d6; }
+.room[data-state="listening"] .waveform span, .room[data-state="speaking"] .waveform span { height: 18px; background: #8b5cf6; animation: wave .85s ease-in-out infinite alternate; }
+.room[data-state="listening"] .waveform span { background: #e76b89; }
+.room[data-state="thinking"] .waveform span, .room[data-state="requesting"] .waveform span { animation: wave 1s ease-in-out infinite alternate; }
+.room[data-state="listening"] .halo { background: linear-gradient(145deg, #ffe4ef, #eee4ff); animation: breathe 2.4s ease-in-out infinite; }
+.room[data-state="speaking"] .halo { animation: breathe 2.4s ease-in-out infinite; }
+.room[data-state="thinking"] .orbit, .room[data-state="requesting"] .orbit { border-style: dashed; animation: orbit 14s linear infinite; }
+.room[data-state="thinking"] .avatar { transform: rotate(-7deg); animation: none; }
+.room[data-state="speaking"] .smile { transform-box: fill-box; transform-origin: center; animation: talk .65s ease-in-out infinite alternate; }
+.caption { border: 1px solid #e3d9f5; background: #ffffffd9; color: #443563; box-shadow: 0 4px 20px #7c3aed08; animation: appear .3s ease-out; }
+.secondaryButton { width: 44px; height: 44px; border-radius: 50%; }
+.secondaryButton:disabled { opacity: .4; transform: none; cursor: not-allowed; }
+.micButton { display: flex; width: 80px; height: 80px; align-items: center; justify-content: center; border-radius: 28px; color: white; background: linear-gradient(145deg, #9571ee, #7041cf); border: 1px solid #ffffff80; box-shadow: 0 8px 24px #7c3aed36, 0 0 0 7px #ede9fe; transition: transform .2s, box-shadow .2s, opacity .2s; }
+.micButton:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 12px 28px #7c3aed50, 0 0 0 9px #ede9fe; }
+.micButton:active:not(:disabled) { transform: scale(.95); }
+.micButton:disabled { opacity: .5; cursor: not-allowed; }
+.room[data-state="listening"] .micButton { background: linear-gradient(145deg, #f1839f, #db456c); box-shadow: 0 8px 24px #db456c36, 0 0 0 7px #ffe4ec; }
+.footer { color: #6d627e; border-top: 1px solid #e9e3f4; background: #ffffff59; }
+@keyframes drift { to { transform: translate(12%, 12%); } }
+@keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -7px; } }
+@keyframes blink { 0%, 43%, 47%, 100% { transform: scaleY(1); } 45% { transform: scaleY(.1); } }
+@keyframes wave { from { transform: scaleY(.35); opacity: .55; } to { transform: scaleY(1); opacity: 1; } }
+@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes orbit { to { transform: rotate(360deg); } }
+@keyframes talk { to { transform: scaleY(.55); } }
+@keyframes appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 640px) {
+  .partner { width: 208px; height: 208px; }
+  .avatar { width: 166px; height: 166px; }
+  .lavenderGlow, .mintGlow { filter: blur(40px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room *, .room *::after { animation: none !important; transition: none !important; }
+}

@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath } from "@/lib/app-url";
+
 import { useCallback, useEffect, useState } from "react";
 
 type FeedbackItem = {
@@ -64,7 +66,7 @@ export default function AdminFeedbackPage() {
     if (status) query.set("status", status);
 
     try {
-      const response = await fetch(`/api/admin/feedback?${query.toString()}`, {
+      const response = await fetch(apiPath(`/api/admin/feedback?${query.toString()}`), {
         cache: "no-store",
         signal,
       });
@@ -93,7 +95,7 @@ export default function AdminFeedbackPage() {
     setAccepting(true);
     setActionError("");
     try {
-      const response = await fetch("/api/admin/feedback", {
+      const response = await fetch(apiPath("/api/admin/feedback"), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ feedbackId: selected.id }),

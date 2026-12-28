@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath, appResourceUrl } from "@/lib/app-url";
+
 import { useEffect, useState, use, useRef, useCallback } from "react";
 import Link from "next/link";
 import { VocabularyPdfImport, type ImportedVocabularyItem } from "@/components/admin/VocabularyPdfImport";
@@ -70,7 +72,7 @@ function useUpload() {
     fd.append("file", file);
     fd.append("type", type);
     try {
-      const res  = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      const res  = await fetch(apiPath("/api/admin/upload"), { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) { setError(data.error ?? "Lỗi upload"); return null; }
       return data as { url: string; fileName: string };
@@ -115,7 +117,7 @@ function ImageUpload({
 
       {value ? (
         <div className="relative group rounded-xl overflow-hidden border border-outline-variant/20">
-          <img src={value} alt="" className="w-full h-40 object-cover" />
+          <img src={appResourceUrl(value)} alt="" className="w-full h-40 object-cover" />
           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
             <button onClick={() => inputRef.current?.click()}
               className="w-9 h-9 bg-white rounded-full flex items-center justify-center hover:bg-surface-container transition-colors">
@@ -185,7 +187,7 @@ function AudioUpload({
   const togglePlay = () => {
     if (!value) return;
     if (!audioRef.current) {
-      audioRef.current = new Audio(value);
+      audioRef.current = new Audio(appResourceUrl(value));
       audioRef.current.onended = () => setPlaying(false);
     }
     if (playing) {
@@ -273,7 +275,7 @@ function VocabManager({
     if (!search.trim()) { setResults([]); return; }
     const t = setTimeout(async () => {
       setSearching(true);
-      const res  = await fetch(`/api/admin/vocabulary?q=${encodeURIComponent(search)}&limit=8`);
+      const res  = await fetch(apiPath(`/api/admin/vocabulary?q=${encodeURIComponent(search)}&limit=8`));
       const data = await res.json();
       setResults(data.vocabulary ?? []);
       setSearching(false);
@@ -392,7 +394,7 @@ function VocabManager({
                 <div className="w-12 text-center flex-shrink-0">
                   {v.imageUrls?.[0] ? (
                     <img
-                      src={v.imageUrls[0]}
+                      src={appResourceUrl(v.imageUrls[0])}
                       alt={`Minh hoạ ${v.hanzi}`}
                       className="w-12 h-12 rounded-xl object-cover border border-outline-variant/20"
                     />
@@ -666,7 +668,7 @@ export default function LessonEditorPage({
   const [lessonImage, setLessonImage]   = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`/api/admin/lessons/${lessonId}`)
+    fetch(apiPath(`/api/admin/lessons/${lessonId}`))
       .then(r => r.json())
       .then(d => {
         const l = d.lesson;
@@ -706,7 +708,7 @@ export default function LessonEditorPage({
 
   const handleSave = async (publish = false) => {
     setSaving(true);
-    await fetch(`/api/admin/lessons/${lessonId}`, {
+    await fetch(apiPath(`/api/admin/lessons/${lessonId}`), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

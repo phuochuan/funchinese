@@ -1,5 +1,6 @@
 // src/hooks/useUpload.ts
 import { useState } from "react";
+import { apiPath } from "@/lib/app-url";
 
 interface UploadResult {
   url: string;
@@ -25,7 +26,7 @@ export function useUpload() {
     formData.append("type", type);
 
     try {
-      const res  = await fetch("/api/admin/upload", { method: "POST", body: formData });
+      const res  = await fetch(apiPath("/api/admin/upload"), { method: "POST", body: formData });
       const data = await res.json();
 
       if (!res.ok) {

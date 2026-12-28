@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath } from "@/lib/app-url";
+
 import HanziWriter from "hanzi-writer";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -47,7 +49,7 @@ export default function HanziWritingPage() {
     setResults([]);
     setTotalXp(0);
     try {
-      const response = await fetch("/api/student/hanzi-writing/session");
+      const response = await fetch(apiPath("/api/student/hanzi-writing/session"));
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Không tải được phiên luyện chữ");
       setItems(payload.items ?? []);
@@ -87,7 +89,7 @@ export default function HanziWritingPage() {
       drawingFadeDuration: 180,
       strokeFadeDuration: 300,
       charDataLoader: async (character) => {
-        const response = await fetch(`/api/hanzi/${encodeURIComponent(character)}`);
+        const response = await fetch(apiPath(`/api/hanzi/${encodeURIComponent(character)}`));
         if (!response.ok) throw new Error("Không tải được dữ liệu nét chữ");
         return response.json();
       },
@@ -112,7 +114,7 @@ export default function HanziWritingPage() {
           onComplete: (summary) => {
             setMistakes(summary.totalMistakes);
             setFeedback({ kind: "correct", message: "Đã viết đúng, đang cộng XP..." });
-            void fetch("/api/student/hanzi-writing/session", {
+            void fetch(apiPath("/api/student/hanzi-writing/session"), {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({

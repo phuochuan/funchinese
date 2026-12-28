@@ -7,6 +7,7 @@ import { getStudentLearningScope } from "@/lib/flashcard-server";
 import { getVocabularyImageUrlMap } from "@/lib/vocabulary-images";
 import { resolveMediaReferences } from "@/lib/media-storage";
 import { ensureVocabularyAudio } from "@/lib/vocabulary-audio";
+import { normalizeVocabularySelection } from "@/lib/student-vocabulary-set";
 import {
   PERSONALIZED_QUIZ_KIND,
   isPersonalizedQuizQuestions,
@@ -210,20 +211,18 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json();
   const durationMinutes = Number(body.durationMinutes);
-  const level = Number(body.level ?? 1);
+  const legacyLevel = Number(body.level);
+  const hskLevels = body.hskLevels !== undefined
+    ? normalizeVocabularySelection(body.hskLevels)
+    : normalizeVocabularySelection(body.vocabularySet ?? levelToHsk(legacyLevel));
 
   if (![5, 10, 15].includes(durationMinutes)) {
     return NextResponse.json({ error: "Thời gian phải là 5, 10 hoặc 15 phút" }, { status: 400 });
   }
 
-  const hskLevel = levelToHsk(level);
-  if (!hskLevel) {
-    return NextResponse.json({ error: "Trình độ HSK không hợp lệ" }, { status: 400 });
-  }
-
   const scope = await getStudentLearningScope(userId);
   const unlockedLevels = new Set(scope.hskLevels.map(hskLevelToNumber));
-  if (!unlockedLevels.has(level)) {
+  if (hskLevels?.some((hskLevel) => !unlockedLevels.has(hskLevelToNumber(hskLevel)))) {
     return NextResponse.json(
       { error: "Trình độ này chưa mở cho lớp học của bạn" },
       { status: 403 }
@@ -232,7 +231,10 @@ export async function POST(req: NextRequest) {
 
   const targetVocabs = scope.vocabularyIds.length > 0
     ? await prisma.vocabulary.findMany({
-        where: { id: { in: scope.vocabularyIds }, hskLevel },
+        where: {
+          id: { in: scope.vocabularyIds },
+          ...(hskLevels ? { hskLevel: { in: hskLevels } } : {}),
+        },
         orderBy: { hanzi: "asc" },
       })
     : [];
@@ -256,7 +258,7 @@ export async function POST(req: NextRequest) {
       },
     }),
     prisma.vocabulary.findMany({
-      where: { hskLevel },
+      where: hskLevels ? { hskLevel: { in: hskLevels } } : { id: { in: scope.vocabularyIds } },
       orderBy: { hanzi: "asc" },
       take: 500,
     }),
@@ -266,7 +268,7 @@ export async function POST(req: NextRequest) {
   const fallbackDistractors = distinctMeanings.size >= 4
     ? []
     : await prisma.vocabulary.findMany({
-        where: { hskLevel: { not: hskLevel } },
+        where: hskLevels ? { hskLevel: { notIn: hskLevels } } : {},
         orderBy: { hanzi: "asc" },
         take: 100,
       });
@@ -340,7 +342,7 @@ export async function POST(req: NextRequest) {
     return tx.practiceSession.create({
       data: {
         userId,
-        level,
+        level: hskLevels?.length === 1 ? hskLevelToNumber(hskLevels[0]) : 0,
         durationSelected: durationMinutes,
         expiresAt: new Date(Date.now() + durationMinutes * 60 * 1000),
         questions,

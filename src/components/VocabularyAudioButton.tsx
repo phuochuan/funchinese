@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { appPath, appResourceUrl } from "@/lib/app-url";
 
 type VocabularyAudioButtonProps = {
   vocabularyId: string;
@@ -9,10 +10,17 @@ type VocabularyAudioButtonProps = {
   iconClassName?: string;
   label?: string;
   onAudioResolved?: (url: string) => void;
+  audioEndpoint?: string;
 };
 
-function playbackUrl(vocabularyId: string, url: string): string {
-  return url.startsWith("/audio/zh/") ? `/api/vocabulary/${vocabularyId}/audio` : url;
+function endpointFor(audioEndpoint: string, vocabularyId: string) {
+  return appPath(`${audioEndpoint}/${vocabularyId}/audio`);
+}
+
+function playbackUrl(vocabularyId: string, url: string, audioEndpoint: string): string {
+  return url.startsWith("/audio/zh/")
+    ? endpointFor(audioEndpoint, vocabularyId)
+    : appResourceUrl(url);
 }
 
 export function VocabularyAudioButton({
@@ -22,6 +30,7 @@ export function VocabularyAudioButton({
   iconClassName = "text-[18px]",
   label,
   onAudioResolved,
+  audioEndpoint = "/api/vocabulary",
 }: VocabularyAudioButtonProps) {
   const [resolvedUrl, setResolvedUrl] = useState(initialAudioUrl);
   const [loading, setLoading] = useState(false);
@@ -55,16 +64,16 @@ export function VocabularyAudioButton({
 
     try {
       setLoading(true);
-      let source = resolvedUrl ? playbackUrl(vocabularyId, resolvedUrl) : "";
+      let source = resolvedUrl ? playbackUrl(vocabularyId, resolvedUrl, audioEndpoint) : "";
       if (!source) {
-        const response = await fetch(`/api/vocabulary/${vocabularyId}/audio`, { method: "POST" });
+        const response = await fetch(endpointFor(audioEndpoint, vocabularyId), { method: "POST" });
         const data = await response.json();
         if (!response.ok || !data.url || !data.playbackUrl) {
           throw new Error(data.error || "Không thể tạo audio");
         }
         setResolvedUrl(data.url);
         onAudioResolved?.(data.url);
-        source = data.playbackUrl;
+        source = appResourceUrl(data.playbackUrl);
       }
 
       const audio = new Audio(source);

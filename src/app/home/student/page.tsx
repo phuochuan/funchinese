@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath, appResourceUrl } from "@/lib/app-url";
+
 import Link from "next/link";
 import { useDashboard, type DashboardData } from "@/hooks/useDashboard";
 import { useState, useEffect } from "react";
@@ -246,7 +248,7 @@ function LeaderboardRow({ entry, compact = false }: { entry: LeaderboardEntry; c
       </div>
       <div className="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center flex-shrink-0 overflow-hidden text-sm font-bold">
         {entry.image
-          ? <img src={entry.image} alt={`Ảnh đại diện ${entry.name}`} className="w-full h-full object-cover" />
+          ? <img src={appResourceUrl(entry.image)} alt={`Ảnh đại diện ${entry.name}`} className="w-full h-full object-cover" />
           : getInitial(entry.name)}
       </div>
       <div className="flex-1 min-w-0">
@@ -284,7 +286,7 @@ function LeaderboardSection({ data, onUpdated }: { data: DashboardData | null; o
     setSaving(true);
     setPreferenceError("");
     try {
-      const response = await fetch("/api/student/leaderboard/preferences", {
+      const response = await fetch(apiPath("/api/student/leaderboard/preferences"), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ nickname: value }),
@@ -440,7 +442,7 @@ function ClassLeaderboardSection({ data }: { data: DashboardData | null }) {
             </div>
             <div className="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center flex-shrink-0 overflow-hidden text-sm font-bold">
               {entry.image
-                ? <img src={entry.image} alt={`Ảnh đại diện ${entry.name}`} className="w-full h-full object-cover" />
+                ? <img src={appResourceUrl(entry.image)} alt={`Ảnh đại diện ${entry.name}`} className="w-full h-full object-cover" />
                 : getInitial(entry.name)}
             </div>
             <div className="flex-1 min-w-0">
@@ -555,7 +557,7 @@ function FlashcardSection() {
   const [stats, setStats] = useState<FlashcardStats | null>(null);
 
   useEffect(() => {
-    fetch('/api/student/flashcard/stats')
+    fetch(apiPath('/api/student/flashcard/stats'))
       .then(r => r.json())
       .then(d => setStats(d))
       .catch(() => {});

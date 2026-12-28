@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath, appResourceUrl } from "@/lib/app-url";
+
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Clock, Volume2, Sparkles } from "lucide-react";
@@ -32,7 +34,7 @@ export default function AiQuizPage() {
 
   useEffect(() => {
     // Fetch session status
-    fetch(`/api/student/ai-quiz/${sessionId}`)
+    fetch(apiPath(`/api/student/ai-quiz/${sessionId}`))
       .then(res => res.json())
       .then(data => {
         if (data.status === "submitted") {
@@ -62,7 +64,7 @@ export default function AiQuizPage() {
     setSubmitting(true);
 
     try {
-      const res = await fetch(`/api/student/ai-quiz/${sessionId}`, {
+      const res = await fetch(apiPath(`/api/student/ai-quiz/${sessionId}`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ answers: selected }),
@@ -175,7 +177,7 @@ export default function AiQuizPage() {
               {/* Audio */}
               {q.audioUrl && (
                 <button
-                  onClick={() => new Audio(q.audioUrl!).play().catch(() => {})}
+                  onClick={() => new Audio(appResourceUrl(q.audioUrl!)).play().catch(() => {})}
                   className="inline-flex items-center gap-2 px-3 sm:px-5 py-2 mb-3 sm:mb-4 rounded-full bg-purple-100 text-purple-700 hover:bg-purple-200 transition-colors text-sm sm:text-base font-medium"
                 >
                   <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -187,7 +189,7 @@ export default function AiQuizPage() {
               {q.imageUrl && (
                 <div className="flex justify-center mb-3 sm:mb-4">
                   <img
-                    src={q.imageUrl}
+                    src={appResourceUrl(q.imageUrl)}
                     alt="Hình minh hoạ"
                     className="max-w-full max-h-40 sm:max-h-52 md:max-h-60 rounded-2xl object-cover shadow-sm border border-purple-100"
                     onError={e => { (e.target as HTMLImageElement).style.display = "none"; }}

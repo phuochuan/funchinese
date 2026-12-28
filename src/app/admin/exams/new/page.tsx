@@ -1,12 +1,14 @@
 "use client";
 
+import { apiPath } from "@/lib/app-url";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 type UploadKind = "SOURCE_PDF" | "SOURCE_AUDIO";
 
 async function jsonRequest(url: string, init: RequestInit) {
-  const response = await fetch(url, init);
+  const response = await fetch(apiPath(url), init);
   const payload = await response.json();
   if (!response.ok) throw new Error(payload.error || "Yêu cầu thất bại");
   return payload;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { apiPath } from "@/lib/app-url";
 
 type PasswordFieldProps = {
   id: string;
@@ -62,7 +63,7 @@ export function PasswordChangeForm() {
 
     setSaving(true);
     try {
-      const response = await fetch("/api/profile/password", {
+      const response = await fetch(apiPath("/api/profile/password"), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ currentPassword, newPassword }),

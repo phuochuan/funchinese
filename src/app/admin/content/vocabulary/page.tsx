@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath, appResourceUrl } from "@/lib/app-url";
+
 import { useEffect, useState, useCallback, useRef } from "react";
 import { VocabularyAudioButton } from "@/components/VocabularyAudioButton";
 import type { LearningItemTypeValue } from "@/lib/vocabulary-import/types";
@@ -108,7 +110,7 @@ function VocabModal({
         const formData = new FormData();
         formData.append("file", image.file);
         formData.append("chineseText", form.hanzi);
-        const response = await fetch("/api/admin/vocabulary/images", {
+        const response = await fetch(apiPath("/api/admin/vocabulary/images"), {
           method: "POST",
           body: formData,
         });
@@ -118,7 +120,7 @@ function VocabModal({
         return data.url as string;
       }));
 
-      const url = isEdit ? `/api/admin/vocabulary/${initial!.id}` : "/api/admin/vocabulary";
+      const url = apiPath(isEdit ? `/api/admin/vocabulary/${initial!.id}` : "/api/admin/vocabulary");
       const method = isEdit ? "PUT" : "POST";
       const res = await fetch(url, {
         method,
@@ -135,7 +137,7 @@ function VocabModal({
       onClose();
     } catch (cause) {
       if (newlyUploadedUrls.length > 0) {
-        await fetch("/api/admin/vocabulary/images", {
+        await fetch(apiPath("/api/admin/vocabulary/images"), {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ urls: newlyUploadedUrls }),
@@ -242,7 +244,7 @@ function VocabModal({
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {images.map((image, index) => (
                   <div key={image.id} className="relative group rounded-xl overflow-hidden border border-outline-variant/30 bg-surface-container aspect-[4/3]">
-                    <img src={image.url} alt={`Ảnh từ vựng ${index + 1}`} className="w-full h-full object-cover" />
+                    <img src={appResourceUrl(image.url)} alt={`Ảnh từ vựng ${index + 1}`} className="w-full h-full object-cover" />
                     {index === 0 && (
                       <span className="absolute top-2 left-2 px-2 py-1 rounded-lg bg-primary text-on-primary text-[10px] font-bold">
                         Ảnh chính
@@ -411,7 +413,7 @@ function VocabRow({
         <div className="flex items-center gap-3">
           {vocab.imageUrls?.[0] && (
             <img
-              src={vocab.imageUrls[0]}
+              src={appResourceUrl(vocab.imageUrls[0])}
               alt={`Minh hoạ ${vocab.hanzi}`}
               className="w-12 h-12 rounded-xl object-cover border border-outline-variant/20 bg-surface-container"
             />
@@ -515,7 +517,7 @@ function AIGenerateButton({
     setGenerating(true);
     setError("");
     try {
-      const res = await fetch("/api/admin/ai-questions/generate-batch", {
+      const res = await fetch(apiPath("/api/admin/ai-questions/generate-batch"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ vocabularyIds: Array.from(selectedIds) }),
@@ -648,7 +650,7 @@ export default function VocabularyPage() {
     try {
       setImporting(true);
 
-      const res = await fetch("/api/admin/vocabulary", {
+      const res = await fetch(apiPath("/api/admin/vocabulary"), {
         method: "PUT",
         body: formData,
       });
@@ -695,7 +697,7 @@ export default function VocabularyPage() {
       ...(audioFilter && { audio: audioFilter }),
       ...(aiFilter    && { ai: aiFilter }),
     });
-    const res  = await fetch(`/api/admin/vocabulary?${params}`);
+    const res  = await fetch(apiPath(`/api/admin/vocabulary?${params}`));
     const data = await res.json();
     setVocabs(data.vocabulary ?? []);
     setTotal(data.pagination?.total ?? 0);
@@ -712,7 +714,7 @@ export default function VocabularyPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Xoá từ vựng này? Hành động không thể hoàn tác.")) return;
-    const res = await fetch(`/api/admin/vocabulary/${id}`, { method: "DELETE" });
+    const res = await fetch(apiPath(`/api/admin/vocabulary/${id}`), { method: "DELETE" });
     if (!res.ok) {
       const data = await res.json();
       alert(data.error ?? "Không thể xoá từ vựng");
@@ -727,7 +729,7 @@ export default function VocabularyPage() {
     if (!confirm(`Xoá ${selected.size} từ vựng đã chọn?`)) return;
     const ids = [...selected];
     const results = await Promise.all(ids.map(id =>
-      fetch(`/api/admin/vocabulary/${id}`, { method: "DELETE" })
+      fetch(apiPath(`/api/admin/vocabulary/${id}`), { method: "DELETE" })
     ));
     const deletedIds = new Set(ids.filter((_, index) => results[index].ok));
     setVocabs((current) => current.filter((vocab) => !deletedIds.has(vocab.id)));
@@ -738,7 +740,7 @@ export default function VocabularyPage() {
 
   const handleGenerateAi = async (vocab: Vocab) => {
     if (!confirm(`Tạo câu hỏi AI cho từ "${vocab.hanzi}" (${vocab.meaningVi})?`)) return;
-    const res = await fetch("/api/admin/ai-questions/generate-batch", {
+    const res = await fetch(apiPath("/api/admin/ai-questions/generate-batch"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ vocabularyIds: [vocab.id] }),

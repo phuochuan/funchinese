@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath, appResourceUrl } from "@/lib/app-url";
+
 import { useState, useEffect } from "react";
 
 interface AiQuestion {
@@ -69,7 +71,7 @@ function QuestionModal({ q, onClose, onAction }: {
     setSaving(true);
     setError("");
     try {
-      const res = await fetch(`/api/admin/ai-questions/${q.id}`, {
+      const res = await fetch(apiPath(`/api/admin/ai-questions/${q.id}`), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...edit, status: "approved" }),
@@ -88,7 +90,7 @@ function QuestionModal({ q, onClose, onAction }: {
     setSaving(true);
     setError("");
     try {
-      const res = await fetch(`/api/admin/ai-questions/${q.id}`, {
+      const res = await fetch(apiPath(`/api/admin/ai-questions/${q.id}`), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...edit, status: "rejected" }),
@@ -144,7 +146,7 @@ function QuestionModal({ q, onClose, onAction }: {
             />
             {edit.imageUrl && (
               <img
-                src={edit.imageUrl}
+                src={appResourceUrl(edit.imageUrl)}
                 alt="preview"
                 className="w-full max-h-40 rounded-xl object-cover border border-outline-variant/20"
                 onError={e => { (e.target as HTMLImageElement).style.display = "none"; }}
@@ -264,7 +266,7 @@ export default function AdminAiQuestionsPage() {
       const params = new URLSearchParams({ q: searchQ, page: String(page), limit: "20" });
       if (hskFilter) params.set("hsk", hskFilter);
       if (statusFilter) params.set("status", statusFilter);
-      const res = await fetch(`/api/admin/ai-questions?${params}`);
+      const res = await fetch(apiPath(`/api/admin/ai-questions?${params}`));
       const data = await res.json();
       if (!active) return;
       setQuestions(data.questions ?? []);
@@ -315,7 +317,7 @@ export default function AdminAiQuestionsPage() {
   };
 
   const handleAction = async (id: string, action: "approve" | "reject") => {
-    const res = await fetch(`/api/admin/ai-questions`, {
+    const res = await fetch(apiPath(`/api/admin/ai-questions`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action, ids: [id] }),
@@ -331,7 +333,7 @@ export default function AdminAiQuestionsPage() {
   const handleBulkAction = async (action: "approve" | "reject") => {
     if (selected.size === 0) return;
     const ids = Array.from(selected);
-    const res = await fetch(`/api/admin/ai-questions`, {
+    const res = await fetch(apiPath(`/api/admin/ai-questions`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action, ids }),
@@ -355,7 +357,7 @@ export default function AdminAiQuestionsPage() {
 
   const handleDelete = async (question: AiQuestion) => {
     if (!confirm("Xoá câu hỏi AI này?")) return;
-    const res = await fetch(`/api/admin/ai-questions/${question.id}`, { method: "DELETE" });
+    const res = await fetch(apiPath(`/api/admin/ai-questions/${question.id}`), { method: "DELETE" });
     if (!res.ok) return;
     const data = await res.json();
     if (data.coverage) setCoverage(data.coverage);
@@ -538,10 +540,10 @@ export default function AdminAiQuestionsPage() {
                 <td className="px-4 py-4">
                   {q.imageUrl ? (
                     <img
-                      src={q.imageUrl}
+                      src={appResourceUrl(q.imageUrl)}
                       alt="img"
                       className="w-12 h-12 rounded-lg object-cover border border-outline-variant/20 cursor-pointer hover:opacity-80 transition-opacity"
-                      onClick={() => q.imageUrl && window.open(q.imageUrl, "_blank")}
+                      onClick={() => q.imageUrl && window.open(appResourceUrl(q.imageUrl), "_blank")}
                       onError={e => { (e.target as HTMLImageElement).style.display = "none"; }}
                     />
                   ) : (

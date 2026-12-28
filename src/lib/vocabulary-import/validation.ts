@@ -16,7 +16,9 @@ export function validatePdfUpload(file: File): void {
   if (!file.name.toLocaleLowerCase().endsWith(".pdf")) {
     throw new VocabularyImportValidationError("Chỉ hỗ trợ file PDF");
   }
-  if (file.type !== "application/pdf") {
+  // Some browsers/OSes send no MIME type or a generic binary type for PDFs.
+  // The extension and server-side signature check still validate the content.
+  if (file.type && file.type !== "application/pdf" && file.type !== "application/octet-stream") {
     throw new VocabularyImportValidationError("MIME type của file phải là application/pdf");
   }
   if (file.size === 0) {

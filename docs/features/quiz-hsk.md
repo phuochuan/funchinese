@@ -10,6 +10,8 @@ Trang `/home/student/quiz` chỉ mở từ vựng thuộc:
 
 Logic phạm vi dùng chung nằm trong `src/lib/flashcard-server.ts`. Học sinh không có bài đã dạy sẽ chưa thể bắt đầu quiz.
 
+Học sinh dùng dropdown multi-select để chọn `Tổng hợp` (mặc định), một hoặc nhiều cấp HSK đã mở. Lựa chọn tập từ vựng được dùng chung với Flashcard; nếu chỉ chọn HSK 3, cả phiên flashcard và quiz kế tiếp chỉ lấy từ HSK 3.
+
 ## Cá nhân hóa
 
 Trong tập từ đã được học, `src/lib/personalized-quiz.ts` chia thứ tự ưu tiên:

@@ -183,8 +183,43 @@ model User {
   verifiedExamQuestions ExamQuestion[]        @relation("ExamQuestionVerifiedBy")
   verifiedExamAudioCues ExamAudioCue[]        @relation("ExamAudioCueVerifiedBy")
   examAttempts          ExamAttempt[]
+  gameProgress          GameProgress?
 
   @@map("users")
+}
+
+// Tiến độ RPG "Hành Trình Hán Tự". Game EXP tách biệt với XP học tập toàn nền tảng.
+model GameProgress {
+  userId            String   @id
+  level             Int      @default(1)
+  xp                Int      @default(0)
+  gold              Int      @default(0)
+  hp                Int      @default(100)
+  maxHp             Int      @default(100)
+  mp                Int      @default(40)
+  maxMp             Int      @default(40)
+  attack            Int      @default(14)
+  defense           Int      @default(5)
+  worldX            Int      @default(448)
+  worldY            Int      @default(672)
+  inventory         Json     @default("{\"potion\":2,\"ether\":1,\"bambooSeal\":0}")
+  skills            String[] @default(["basic", "fire"])
+  questProgress     Json     @default("{\"slimes\":0,\"words\":0,\"fireCasts\":0}")
+  defeatedEnemies   String[] @default([])
+  openedChests      String[] @default([])
+  bossDefeated      Boolean  @default(false)
+  currentMap        String   @default("home_bedroom")
+  discoveredMaps    String[] @default(["home_bedroom"])
+  storyFlags        Json     @default("{\"academyArrived\":true,\"metProfessor\":false,\"classCompleted\":false,\"forestUnlocked\":false,\"forestGuardianDefeated\":false}")
+  classroomProgress Json     @default("{\"correct\":0,\"attempted\":0}")
+  broomBestScore    Int      @default(0)
+  openingStage      String   @default("home")
+  house             String?
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("game_progress")
 }
 
 model UserLoginSession {
@@ -345,6 +380,7 @@ model Course {
   chapters             Chapter[]
   classes              Class[]
   supplementaryClasses ClassSupplementaryCourse[]
+  publicPublication    PublicCoursePublication?
 
   @@map("courses")
 }
@@ -375,12 +411,14 @@ model Lesson {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  chapter              Chapter               @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  chapter              Chapter                  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
   vocabularies         LessonVocabulary[]
   progress             LessonProgress[]
   classLessons         ClassLesson[]
   thumbnail            String?
   vocabularyImportJobs VocabularyImportJob[]
+  publicPublication    PublicLessonPublication?
+  publicProgress       LearnerLessonProgress[]
 
   @@map("lessons")
 }
@@ -437,10 +475,12 @@ model Vocabulary {
 
   createdAt DateTime @default(now())
 
-  lessons     LessonVocabulary[]
-  userVocab   UserVocabulary[]
-  questions   QuestionVocab[]
-  aiQuestions AiQuestion[]
+  lessons             LessonVocabulary[]
+  userVocab           UserVocabulary[]
+  questions           QuestionVocab[]
+  aiQuestions         AiQuestion[]
+  publicProgress      LearnerVocabularyProgress[]
+  publicHanziProgress LearnerHanziProgress[]
 
   @@index([hskLevel, contentType])
   @@map("vocabulary")
@@ -1239,4 +1279,277 @@ model AppSetting {
   updatedAt DateTime @updatedAt
 
   @@map("app_settings")
+}
+
+// ─── Public Learning ─────────────────────────────────────────────────────────
+// Public learners deliberately do not use `users`: the legacy admin, leaderboard,
+// class and Auth.js flows query that table globally. Keeping identity and progress
+// separate lets the new consumer product share the content catalog without
+// changing the meaning or visibility of legacy accounts.
+
+enum LearnerAccountStatus {
+  ACTIVE
+  DISABLED
+  DELETED
+}
+
+enum PublicAdminRole {
+  SUPER_ADMIN
+  CONTENT_EDITOR
+  SUPPORT
+  ANALYST
+}
+
+enum PublicContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PublicAccessTier {
+  FREE
+  PREMIUM
+}
+
+enum LearnerQuizStatus {
+  IN_PROGRESS
+  SUBMITTED
+  EXPIRED
+}
+
+model Learner {
+  id              String               @id @default(cuid())
+  email           String               @unique
+  name            String
+  passwordHash    String
+  status          LearnerAccountStatus @default(ACTIVE)
+  emailVerifiedAt DateTime?
+  hskLevel        HskLevel?
+  dailyGoalMins   Int                  @default(10)
+  xp              Int                  @default(0)
+  streakDays      Int                  @default(0)
+  maxStreak       Int                  @default(0)
+  lastStudyDate   DateTime?            @db.Date
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  sessions            LearnerSession[]
+  adminMembership     PublicAdminMembership?
+  lessonProgress      LearnerLessonProgress[]
+  vocabularyProgress  LearnerVocabularyProgress[]
+  hanziProgress       LearnerHanziProgress[]
+  quizSessions        LearnerQuizSession[]
+  dailyActivity       LearnerDailyActivity[]
+  emailTokens         LearnerEmailVerificationToken[]
+  passwordResetTokens LearnerPasswordResetToken[]
+  auditEvents         PublicAuditLog[]
+
+  @@index([status, createdAt])
+  @@map("learners")
+}
+
+model LearnerSession {
+  id         String    @id @default(cuid())
+  learnerId  String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  lastSeenAt DateTime  @default(now())
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+
+  learner Learner @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+
+  @@index([learnerId, expiresAt])
+  @@index([expiresAt, revokedAt])
+  @@map("learner_sessions")
+}
+
+model LearnerEmailVerificationToken {
+  id         String    @id @default(cuid())
+  learnerId  String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  learner Learner @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+
+  @@index([learnerId, expiresAt])
+  @@map("learner_email_verification_tokens")
+}
+
+model LearnerPasswordResetToken {
+  id         String    @id @default(cuid())
+  learnerId  String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  learner Learner @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+
+  @@index([learnerId, expiresAt])
+  @@map("learner_password_reset_tokens")
+}
+
+model PublicAdminMembership {
+  id        String          @id @default(cuid())
+  learnerId String          @unique
+  role      PublicAdminRole
+  enabled   Boolean         @default(true)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  learner Learner @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+
+  @@index([role, enabled])
+  @@map("public_admin_memberships")
+}
+
+model PublicCoursePublication {
+  id          String              @id @default(cuid())
+  courseId    String              @unique
+  status      PublicContentStatus @default(DRAFT)
+  accessTier  PublicAccessTier    @default(FREE)
+  featured    Boolean             @default(false)
+  sortOrder   Int                 @default(0)
+  publishedAt DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([status, featured, sortOrder])
+  @@map("public_course_publications")
+}
+
+model PublicLessonPublication {
+  id          String              @id @default(cuid())
+  lessonId    String              @unique
+  status      PublicContentStatus @default(DRAFT)
+  accessTier  PublicAccessTier    @default(FREE)
+  sortOrder   Int                 @default(0)
+  publishedAt DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([status, sortOrder])
+  @@map("public_lesson_publications")
+}
+
+model LearnerLessonProgress {
+  id           String    @id @default(cuid())
+  learnerId    String
+  lessonId     String
+  completed    Boolean   @default(false)
+  completedAt  DateTime?
+  lastViewedAt DateTime  @default(now())
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  learner Learner @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  lesson  Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([learnerId, lessonId])
+  @@index([learnerId, completed, lastViewedAt])
+  @@map("learner_lesson_progress")
+}
+
+model LearnerVocabularyProgress {
+  id           String   @id @default(cuid())
+  learnerId    String
+  vocabularyId String
+  timesCorrect Int      @default(0)
+  timesWrong   Int      @default(0)
+  easeFactor   Float    @default(2.5)
+  interval     Int      @default(1)
+  nextReviewAt DateTime @default(now())
+  lastSeenAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  learner    Learner    @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  vocabulary Vocabulary @relation(fields: [vocabularyId], references: [id], onDelete: Cascade)
+
+  @@unique([learnerId, vocabularyId])
+  @@index([learnerId, nextReviewAt])
+  @@map("learner_vocabulary_progress")
+}
+
+model LearnerHanziProgress {
+  id              String   @id @default(cuid())
+  learnerId       String
+  vocabularyId    String
+  character       String
+  characterIndex  Int
+  attempts        Int      @default(0)
+  bestMistakes    Int?
+  lastPracticedAt DateTime @default(now())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  learner    Learner    @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  vocabulary Vocabulary @relation(fields: [vocabularyId], references: [id], onDelete: Cascade)
+
+  @@unique([learnerId, vocabularyId, characterIndex])
+  @@index([learnerId, lastPracticedAt])
+  @@map("learner_hanzi_progress")
+}
+
+model LearnerQuizSession {
+  id             String            @id @default(cuid())
+  learnerId      String
+  source         String
+  status         LearnerQuizStatus @default(IN_PROGRESS)
+  questions      Json
+  results        Json?
+  totalQuestions Int
+  correctCount   Int               @default(0)
+  xpEarned       Int               @default(0)
+  expiresAt      DateTime?
+  submittedAt    DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  learner Learner @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+
+  @@index([learnerId, status, createdAt])
+  @@map("learner_quiz_sessions")
+}
+
+model LearnerDailyActivity {
+  id             String   @id @default(cuid())
+  learnerId      String
+  date           DateTime @db.Date
+  xpEarned       Int      @default(0)
+  wordsReviewed  Int      @default(0)
+  lessonsViewed  Int      @default(0)
+  minutesStudied Int      @default(0)
+
+  learner Learner @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+
+  @@unique([learnerId, date])
+  @@map("learner_daily_activity")
+}
+
+model PublicAuditLog {
+  id             String   @id @default(cuid())
+  actorLearnerId String?
+  action         String
+  entityType     String
+  entityId       String?
+  metadata       Json?
+  ipAddress      String?
+  createdAt      DateTime @default(now())
+
+  actor Learner? @relation(fields: [actorLearnerId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([actorLearnerId, createdAt])
+  @@index([entityType, entityId])
+  @@map("public_audit_logs")
 }

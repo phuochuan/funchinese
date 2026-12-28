@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath, appResourceUrl } from "@/lib/app-url";
+
 import { useEffect, useState, use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -82,7 +84,7 @@ function ImageBlock({ block }: { block: ContentBlock }) {
   return (
     <div className="rounded-2xl overflow-hidden border border-outline-variant/20">
       <img
-        src={block.data.url}
+        src={appResourceUrl(block.data.url)}
         alt={block.data.caption ?? ""}
         className="w-full object-cover max-h-80"
       />
@@ -112,7 +114,7 @@ function VocabCard({ vocab }: { vocab: VocabItem }) {
     >
       {vocab.imageUrls?.[0] && (
         <img
-          src={vocab.imageUrls[0]}
+          src={appResourceUrl(vocab.imageUrls[0])}
           alt={`Minh hoạ ${vocab.hanzi}`}
           className="w-full h-36 object-cover rounded-xl mb-3 bg-surface-container"
         />
@@ -317,7 +319,7 @@ function CompleteButton({
   const handleComplete = async () => {
     if (done) return;
     setLoading(true);
-    const res  = await fetch(`/api/lessons/${lessonId}/complete`, { method: "POST" });
+    const res  = await fetch(apiPath(`/api/lessons/${lessonId}/complete`), { method: "POST" });
     const data = await res.json();
     setLoading(false);
     if (res.ok) {
@@ -419,7 +421,7 @@ export default function LessonPage({
   const [showAllVocab, setShowAllVocab] = useState(false);
 
   useEffect(() => {
-    fetch(`/api/lessons/${lessonId}`)
+    fetch(apiPath(`/api/lessons/${lessonId}`))
       .then(r => r.json())
       .then(d => {
         if (d.error) throw new Error(d.error);
@@ -513,7 +515,7 @@ export default function LessonPage({
       {data?.lesson.thumbnail && (
         <div className="rounded-2xl overflow-hidden border border-outline-variant/20 mb-4 max-h-64">
           <img
-            src={data.lesson.thumbnail}
+            src={appResourceUrl(data.lesson.thumbnail)}
             alt={data.lesson.title}
             className="w-full h-64 object-cover"
           />

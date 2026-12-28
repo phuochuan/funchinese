@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath } from "@/lib/app-url";
+
 import { useCallback, useEffect, useState } from "react";
 
 type LoginSession = {
@@ -162,7 +164,7 @@ export default function UserSessionsPage() {
     if (presence) params.set("presence", presence);
 
     try {
-      const response = await fetch(`/api/admin/user-sessions?${params.toString()}`, { cache: "no-store" });
+      const response = await fetch(apiPath(`/api/admin/user-sessions?${params.toString()}`), { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Không tải được phiên đăng nhập");
       setSessions(data.sessions);
@@ -199,7 +201,7 @@ export default function UserSessionsPage() {
     setHistoryError("");
     setHistoryLoading(true);
     try {
-      const response = await fetch(`/api/admin/user-sessions/${session.id}`, { cache: "no-store" });
+      const response = await fetch(apiPath(`/api/admin/user-sessions/${session.id}`), { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Không tải được lịch sử hoạt động");
       setHistoryData(data);
@@ -215,7 +217,7 @@ export default function UserSessionsPage() {
     if (!window.confirm(`Thu hồi phiên đăng nhập của ${session.userName}?`)) return;
     setBusyId(session.id);
     setMessage("");
-    const response = await fetch(`/api/admin/user-sessions/${session.id}`, {
+    const response = await fetch(apiPath(`/api/admin/user-sessions/${session.id}`), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ reason: "Giáo viên thu hồi từ trang quản lý phiên" }),

@@ -87,6 +87,7 @@ export function describeUserArea(pathname: string, role: TrackedUserRole) {
   if (/^\/home\/student\/mock-exam\/attempts\/[^/]+/.test(pathname)) return "Đang làm đề HSK";
   if (/^\/home\/student\/mock-exam\/[^/]+/.test(pathname)) return "Đang xem đề HSK";
   if (pathname === "/home/student/mock-exam") return "Luyện đề";
+  if (pathname.startsWith("/home/student/speaking")) return "Luyện nói với AI";
   if (/^\/home\/student\/lessons\/[^/]+/.test(pathname)) return "Đang học bài";
   if (pathname.startsWith("/home/student/hanzi-writing")) return "Luyện viết chữ Hán";
   if (/^\/home\/student\/assignments\/[^/]+/.test(pathname)) return "Đang xem bài tập";

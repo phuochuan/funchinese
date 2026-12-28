@@ -5,7 +5,7 @@ import {
   type ParsedVocabulary,
 } from "./types";
 
-const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
+const OPENAI_URL = "https://api.openai.com/v1/responses";
 const MAX_ITEMS_PER_REQUEST = 30;
 const CHINESE_CHARACTER = /[\u3400-\u4DBF\u4E00-\u9FFF]/u;
 
@@ -19,7 +19,7 @@ interface RefinementItem {
   lines: number[];
 }
 
-interface DeepSeekRefinement {
+interface VocabularyRefinement {
   sourceIds?: unknown;
   sourcePage?: unknown;
   sourceLines?: unknown;
@@ -29,20 +29,52 @@ interface DeepSeekRefinement {
   meaning?: unknown;
 }
 
-interface DeepSeekResponse {
-  choices?: Array<{
-    finish_reason?: string;
-    message?: { content?: string | null };
+interface OpenAIResponse {
+  status?: string;
+  output?: Array<{
+    type?: string;
+    content?: Array<{ type?: string; text?: string }>;
   }>;
 }
 
-export interface DeepSeekRefinerOptions {
+const LEARNING_ITEMS_FORMAT = {
+  type: "json_schema",
+  name: "vocabulary_import",
+  strict: true,
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["learningItems"],
+    properties: {
+      learningItems: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["sourceIds", "sourcePage", "sourceLines", "contentType", "chinese", "pinyin", "meaning"],
+          properties: {
+            sourceIds: { type: "array", items: { type: "string" } },
+            sourcePage: { type: "integer" },
+            sourceLines: { type: "array", items: { type: "integer" } },
+            contentType: { type: "string", enum: [...LEARNING_ITEM_TYPES] },
+            chinese: { type: "string" },
+            pinyin: { type: "string", minLength: 1 },
+            meaning: { type: "string", minLength: 1 },
+          },
+        },
+      },
+    },
+  },
+};
+
+export interface OpenAIRefinerOptions {
   apiKey?: string;
   model?: string;
   fetcher?: typeof fetch;
   timeoutMs?: number;
   sourcePages?: Array<{ page: number; text: string }>;
   onProgress?: (progress: { completed: number; total: number }) => void | Promise<void>;
+  onSkippedPages?: (pages: number[]) => void | Promise<void>;
 }
 
 function numberPageLines(text: string): string {
@@ -67,10 +99,14 @@ Hãy phân đoạn và chuẩn hóa learning item từ PDF. Learning item có 4 
 - GRAMMAR: cấu trúc hoặc mẫu ngữ pháp như "一边……一边……".
 Bạn ĐƯỢC PHÉP ghép nhiều candidate/source line thành một item hoặc tách một candidate thành nhiều item khi bố cục PDF yêu cầu. Không được cắt câu chỉ vì xuống dòng.
 Mỗi kết quả phải có sourceIds, sourcePage và sourceLines để truy vết. Chỉ lấy nội dung thật trong source page; bỏ heading, số trang và trang trí.
+Candidate chỉ là gợi ý chưa kiểm chứng. Pinyin và meaning do parser ghép theo khoảng cách có thể SAI; hãy tự đọc lại toàn bộ raw text của trang để quyết định. Bỏ các tiêu đề mẫu như 扩展环节, watermark và mảnh chữ vô nghĩa do OCR.
+Với câu bị chia thành nhiều dòng, phải ghép thành câu hoàn chỉnh trước khi dịch. Dấu phẩy không phải điểm kết thúc câu.
+Không ghép nội dung của các trang khác nhau. Một SENTENCE là một câu, không ghép nhiều câu độc lập thành một đoạn văn.
 Giữ nguyên thứ tự đọc. Chỉ sửa chữ Hán khi chắc chắn đó là lỗi trích xuất/OCR.
 Pinyin phải dùng chữ thường, dấu thanh đúng trên nguyên âm (ví dụ: nǐ hǎo), cách nhau theo âm tiết.
 Với WORD/PHRASE/SENTENCE, meaning là nghĩa hoặc bản dịch tự nhiên bằng tiếng Việt. Với GRAMMAR, meaning là giải thích ngắn gọn cách dùng/công thức.
-Chỉ trả về JSON object đúng dạng {"learningItems":[{"sourceIds":["vocab-0"],"sourcePage":1,"sourceLines":[2,3,4],"contentType":"WORD","chinese":"你好","pinyin":"nǐ hǎo","meaning":"xin chào"}]}.`,
+Mỗi item bắt buộc có pinyin và nghĩa tiếng Việt đầy đủ, không null/rỗng, không dùng chuỗi dấu gạch làm placeholder, không chép chữ Trung vào trường nghĩa tiếng Việt. Nếu không xác định được nội dung thật thì bỏ item đó.
+Chỉ trả về JSON object theo schema đã cung cấp.`,
     },
     {
       role: "user",
@@ -98,7 +134,7 @@ function cleanNumberArray(value: unknown): number[] {
 
 function applyRefinements(
   originals: ParsedVocabulary[],
-  refinements: DeepSeekRefinement[],
+  refinements: VocabularyRefinement[],
   offset: number,
 ): ParsedVocabulary[] {
   const originalById = new Map(originals.map((item, index) => [`vocab-${offset + index}`, item]));
@@ -149,14 +185,15 @@ function applyRefinements(
     });
   }
 
-  return result.length > 0 ? result : originals;
+  if (result.length === 0 && refinements.length > 0) throw new VocabularyRefinementError("OpenAI không trả về learning item hợp lệ");
+  return result;
 }
 
 async function refineChunk(
   items: ParsedVocabulary[],
   offset: number,
   sourcePages: Array<{ page: number; text: string }>,
-  options: Required<Pick<DeepSeekRefinerOptions, "apiKey" | "model" | "fetcher" | "timeoutMs">>,
+  options: Required<Pick<OpenAIRefinerOptions, "apiKey" | "model" | "fetcher" | "timeoutMs">>,
 ): Promise<ParsedVocabulary[]> {
   // Deliberately construct a text-only payload. In particular, never serialize images/data URLs.
   const payload: RefinementItem[] = items.map((item, index) => ({
@@ -171,7 +208,7 @@ async function refineChunk(
 
   let response: Response;
   try {
-    response = await options.fetcher(DEEPSEEK_URL, {
+    response = await options.fetcher(OPENAI_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -179,49 +216,50 @@ async function refineChunk(
       },
       body: JSON.stringify({
         model: options.model,
-        messages: buildMessages(payload, sourcePages),
-        response_format: { type: "json_object" },
-        thinking: { type: "disabled" },
-        temperature: 0.1,
-        max_tokens: 8192,
+        input: buildMessages(payload, sourcePages),
+        text: { format: LEARNING_ITEMS_FORMAT },
+        reasoning: { effort: "low" },
+        max_output_tokens: 8192,
+        store: false,
       }),
       signal: AbortSignal.timeout(options.timeoutMs),
     });
   } catch (error) {
     const reason = error instanceof Error && error.name === "TimeoutError"
-      ? "DeepSeek phản hồi quá thời gian"
-      : "Không thể kết nối DeepSeek";
+      ? "OpenAI phản hồi quá thời gian"
+      : "Không thể kết nối OpenAI";
     throw new VocabularyRefinementError(reason);
   }
 
   if (!response.ok) {
-    throw new VocabularyRefinementError(`DeepSeek trả lỗi HTTP ${response.status}`);
+    throw new VocabularyRefinementError(`OpenAI trả lỗi HTTP ${response.status}`);
   }
 
-  let data: DeepSeekResponse;
+  let data: OpenAIResponse;
   try {
-    data = await response.json() as DeepSeekResponse;
+    data = await response.json() as OpenAIResponse;
   } catch (error) {
     if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) {
-      throw new VocabularyRefinementError("DeepSeek phản hồi quá thời gian");
+      throw new VocabularyRefinementError("OpenAI phản hồi quá thời gian");
     }
-    throw new VocabularyRefinementError("DeepSeek trả về dữ liệu không hợp lệ");
+    throw new VocabularyRefinementError("OpenAI trả về dữ liệu không hợp lệ");
   }
 
-  const choice = data.choices?.[0];
-  if (choice?.finish_reason === "length") {
-    throw new VocabularyRefinementError("Kết quả DeepSeek bị cắt ngắn");
+  if (data.status === "incomplete") {
+    throw new VocabularyRefinementError("Kết quả OpenAI chưa hoàn tất hoặc bị cắt ngắn");
   }
-
-  const content = choice?.message?.content?.trim();
-  if (!content) throw new VocabularyRefinementError("DeepSeek không trả về nội dung");
+  if (data.status !== "completed") throw new VocabularyRefinementError("OpenAI chưa hoàn tất tinh chỉnh từ vựng");
+  const blocks = data.output?.filter((item) => item.type === "message").flatMap((item) => item.content ?? []) ?? [];
+  if (blocks.some((item) => item.type === "refusal")) throw new VocabularyRefinementError("OpenAI từ chối xử lý nội dung PDF");
+  const content = blocks.filter((item) => item.type === "output_text").map((item) => item.text ?? "").join("").trim();
+  if (!content) throw new VocabularyRefinementError("OpenAI không trả về nội dung");
 
   try {
     const parsed = JSON.parse(content) as { learningItems?: unknown };
     if (!Array.isArray(parsed.learningItems)) throw new Error("missing learningItems");
-    return applyRefinements(items, parsed.learningItems as DeepSeekRefinement[], offset);
+    return applyRefinements(items, parsed.learningItems as VocabularyRefinement[], offset);
   } catch {
-    throw new VocabularyRefinementError("Không đọc được kết quả tinh chỉnh từ DeepSeek");
+    throw new VocabularyRefinementError("Không đọc được kết quả tinh chỉnh từ OpenAI");
   }
 }
 
@@ -242,33 +280,27 @@ function buildPageAwareChunks(vocabularies: ParsedVocabulary[]): Array<{ items: 
       continue;
     }
 
-    const previous = chunks.at(-1);
-    if (previous && previous.items.length + pageItems.length <= MAX_ITEMS_PER_REQUEST) {
-      previous.items.push(...pageItems);
-    } else {
-      chunks.push({ items: [...pageItems], offset: start });
-    }
+    // Isolate pages so OCR noise cannot cause the model to merge unrelated slides.
+    chunks.push({ items: [...pageItems], offset: start });
   }
   return chunks;
 }
 
-export async function refineVocabularyWithDeepSeek(
+export async function refineVocabularyWithOpenAI(
   vocabularies: ParsedVocabulary[],
-  options: DeepSeekRefinerOptions = {},
+  options: OpenAIRefinerOptions = {},
 ): Promise<ParsedVocabulary[]> {
   if (vocabularies.length === 0) return [];
 
-  const apiKey = options.apiKey ?? process.env.DEEPSEEK_API_KEY;
+  const apiKey = options.apiKey ?? (process.env.OPENAI_KEY?.trim() || process.env.OPENAI_API_KEY?.trim());
   if (!apiKey) {
-    throw new VocabularyRefinementError("Chưa cấu hình DEEPSEEK_API_KEY để tinh chỉnh từ vựng");
+    throw new VocabularyRefinementError("Chưa cấu hình OPENAI_KEY để tinh chỉnh từ vựng");
   }
 
   const resolvedOptions = {
     apiKey,
     model: options.model
-      ?? process.env.DEEPSEEK_VOCABULARY_MODEL
-      ?? process.env.DEEPSEEK_MODEL
-      ?? "deepseek-v4-flash",
+      ?? (process.env.OPENAI_VOCABULARY_MODEL?.trim() || "gpt-6-luna"),
     fetcher: options.fetcher ?? fetch,
     timeoutMs: options.timeoutMs ?? 150_000,
   };
@@ -279,11 +311,16 @@ export async function refineVocabularyWithDeepSeek(
   for (const [chunkIndex, chunk] of chunks.entries()) {
     const chunkPages = new Set(chunk.items.map((item) => item.source.page));
     const sourcePages = (options.sourcePages ?? []).filter((page) => chunkPages.has(page.page));
-    refined.push(...await refineChunk(chunk.items, chunk.offset, sourcePages, resolvedOptions));
+    const result = await refineChunk(chunk.items, chunk.offset, sourcePages, resolvedOptions);
+    if (result.length === 0) await options.onSkippedPages?.([...chunkPages]);
+    refined.push(...result);
     await options.onProgress?.({
       completed: chunkIndex + 1,
       total,
     });
+  }
+  if (refined.length === 0) {
+    throw new VocabularyRefinementError("Không đọc được kết quả tinh chỉnh từ OpenAI: không có nội dung học hợp lệ. Vui lòng kiểm tra chất lượng PDF.");
   }
   return refined;
 }

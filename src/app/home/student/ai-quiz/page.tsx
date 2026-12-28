@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath } from "@/lib/app-url";
+
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles, Zap } from "lucide-react";
@@ -23,7 +25,7 @@ export default function AiQuizSetup() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("/api/student/ai-quiz")
+    fetch(apiPath("/api/student/ai-quiz"))
       .then(r => r.json())
       .then(d => setModes(d))
       .catch(() => {})
@@ -33,7 +35,7 @@ export default function AiQuizSetup() {
   const startQuiz = async () => {
     setStarting(true);
     setError("");
-    const res = await fetch("/api/student/ai-quiz", {
+    const res = await fetch(apiPath("/api/student/ai-quiz"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

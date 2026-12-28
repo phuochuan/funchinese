@@ -8,6 +8,7 @@ import {
   bucketToLevel,
   buildNextReviewAt,
   classifyFlashcardBucket,
+  completesFlashcardInSession,
   FLASHCARD_LEVELS,
   FREE_REVIEW_WORDS_PER_SESSION,
   isCorrectRating,
@@ -23,6 +24,7 @@ import { buildEligibleVocabularyWhere, getEligibleFlashcardVocabularyIds } from 
 import { getVocabularyImageUrlMap } from "@/lib/vocabulary-images";
 import { resolveMediaReferences } from "@/lib/media-storage";
 import { toDateOnly } from "@/lib/date-only";
+import { parseVocabularySelectionParam } from "@/lib/student-vocabulary-set";
 
 type Bucket = {
   overdue: FlashcardWord[];
@@ -115,11 +117,11 @@ export async function GET(req: NextRequest) {
   if (!dbUser) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
   const userId = dbUser.id;
-  const hsk = req.nextUrl.searchParams.get("hsk");
+  const hsk = parseVocabularySelectionParam(req.nextUrl.searchParams.get("hsk"));
   const isFreeReview = req.nextUrl.searchParams.get("mode") === "reinforce";
   const eligibleIds = await getEligibleFlashcardVocabularyIds(userId);
   const vocabWhere: Prisma.VocabularyWhereInput = buildEligibleVocabularyWhere(eligibleIds);
-  if (hsk) vocabWhere.hskLevel = hsk as Vocabulary["hskLevel"];
+  if (hsk) vocabWhere.hskLevel = { in: hsk };
 
   const vocabs = await prisma.vocabulary.findMany({
     where: vocabWhere,
@@ -239,7 +241,7 @@ export async function POST(req: NextRequest) {
   }
 
   const correct = isCorrectRating(rating);
-  const xpEarned = correct
+  const xpEarned = completesFlashcardInSession(rating)
     ? XP_REWARDS.FLASHCARD_REVIEW + (firstAttempt ? XP_REWARDS.FLASHCARD_FIRST_TRY : 0)
     : 0;
   const existing = await prisma.userVocabulary.findUnique({

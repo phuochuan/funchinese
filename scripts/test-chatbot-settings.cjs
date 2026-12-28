@@ -9,6 +9,7 @@ let session;
 let generatedAudio = "audio/sentences/greeting.mp3";
 let saved;
 let uploads = 0;
+let audioCalls = 0;
 const mocks = {
   "@/auth": { auth: async () => session },
   "@/lib/prisma": { prisma: {
@@ -16,7 +17,7 @@ const mocks = {
     appSetting: { upsert: async (data) => { saved = data; } },
   } },
   "@/lib/s3-service": { s3Service: { uploadUnique: async ({ key }) => { uploads++; return key; } } },
-  "@/lib/tts": { generateZhAudio: async () => generatedAudio },
+  "@/lib/tts": { generateZhAudio: async () => { audioCalls++; return generatedAudio; } },
   "@/lib/chatbot-settings": { getChatbotConfig: async () => ({ slogan: "你好！", imageUrl: "/panda.webp", audioUrl: "/audio.mp3" }) },
 };
 function loadRoute(path) {
@@ -46,7 +47,7 @@ function request(slogan = "你好！", image, reset = false) {
   assert.equal((await PUT(request())).status, 403);
   assert.equal((await GET()).status, 200);
   session.user.role = "teacher";
-  for (const slogan of ["", "hello", "中".repeat(301)]) {
+  for (const slogan of ["", "   ", "中".repeat(301)]) {
     assert.equal((await PUT(request(slogan))).status, 400);
   }
   assert.equal((await PUT(request("你好", new File(["<svg/>"], "bad.svg", { type: "image/svg+xml" })))).status, 400);
@@ -64,5 +65,11 @@ function request(slogan = "你好！", image, reset = false) {
   assert.equal((await PUT(request("你好！", new File(["test-image"], "mascot.png", { type: "image/png" })))).status, 200);
   assert.match(saved.update.chatbotImageKey, /^images\/chatbot\/.+\.png$/);
   assert.equal(uploads, 1);
+  const previousAudioCalls = audioCalls;
+  generatedAudio = null;
+  assert.equal((await PUT(request("  Cùng vui học tiếng Trung nhé!  "))).status, 200);
+  assert.equal(saved.update.chatbotSlogan, "Cùng vui học tiếng Trung nhé!");
+  assert.equal(saved.update.chatbotAudioKey, null);
+  assert.equal(audioCalls, previousAudioCalls, "Vietnamese greetings must not call Chinese TTS");
   console.log("Chatbot API checks passed: auth, roles, validation, TTS failure, save, image preservation/upload/reset.");
 })().catch((err) => { console.error(err); process.exitCode = 1; });

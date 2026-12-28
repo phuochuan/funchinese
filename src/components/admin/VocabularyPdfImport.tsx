@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { apiPath, appPath } from "@/lib/app-url";
 import {
   MAX_VOCABULARY_PDF_SIZE_BYTES,
   LEARNING_ITEM_TYPES,
@@ -69,7 +70,8 @@ interface JobStatusResponse {
 const STAGE_LABELS: Record<string, string> = {
   queued: "Đang chờ xử lý",
   parsing_pdf: "Đang đọc PDF và ảnh",
-  refining_vocabulary: "DeepSeek đang phân đoạn và chuẩn hóa nội dung",
+  recognizing_text: "Đang nhận dạng chữ trong PDF dạng ảnh (OCR)",
+  refining_vocabulary: "AI đang phân đoạn và chuẩn hóa nội dung",
   preparing_preview: "Đang chuẩn bị preview",
   completed: "Đã hoàn tất",
 };
@@ -137,7 +139,7 @@ export function VocabularyPdfImport({
     eventSourceRef.current?.close();
     jobUpdateGenerationRef.current += 1;
     try {
-      const response = await fetch(resultUrl, { cache: "no-store" });
+      const response = await fetch(appPath(resultUrl), { cache: "no-store" });
       const data = await readJson(response, "Không thể tải kết quả preview");
       if (!response.ok) throw new Error(readError(data, "Không thể tải kết quả preview"));
       applyPreview(data as PreviewResponse);
@@ -155,7 +157,7 @@ export function VocabularyPdfImport({
 
     while (jobUpdateGenerationRef.current === generation) {
       try {
-        const response = await fetch(job.statusUrl, { cache: "no-store" });
+        const response = await fetch(appPath(job.statusUrl), { cache: "no-store" });
         const data = await readJson(response, "Không thể đọc trạng thái xử lý PDF");
         if (!response.ok) throw new Error(readError(data, "Không thể đọc trạng thái xử lý PDF"));
 
@@ -186,7 +188,7 @@ export function VocabularyPdfImport({
   const subscribeToJob = (job: JobCreatedResponse) => {
     eventSourceRef.current?.close();
     jobUpdateGenerationRef.current += 1;
-    const source = new EventSource(job.eventsUrl);
+    const source = new EventSource(appPath(job.eventsUrl));
     eventSourceRef.current = source;
 
     source.addEventListener("progress", (rawEvent) => {
@@ -219,8 +221,12 @@ export function VocabularyPdfImport({
     eventSourceRef.current?.close();
     jobUpdateGenerationRef.current += 1;
 
-    if (file.type !== "application/pdf" || !file.name.toLocaleLowerCase().endsWith(".pdf")) {
+    if ((file.type && !["application/pdf", "application/octet-stream"].includes(file.type)) || !file.name.toLocaleLowerCase().endsWith(".pdf")) {
       setError("Chỉ hỗ trợ file PDF hợp lệ.");
+      return;
+    }
+    if (file.size === 0) {
+      setError("File PDF rỗng.");
       return;
     }
     if (file.size > MAX_VOCABULARY_PDF_SIZE_BYTES) {
@@ -233,7 +239,7 @@ export function VocabularyPdfImport({
       const formData = new FormData();
       formData.append("file", file);
       const response = await fetch(
-        `/api/admin/lessons/${lessonId}/vocabularies/import/preview`,
+        apiPath(`/api/admin/lessons/${lessonId}/vocabularies/import/preview`),
         { method: "POST", body: formData },
       );
       const data = await readJson(response, "Không thể tạo job phân tích PDF");
@@ -258,7 +264,7 @@ export function VocabularyPdfImport({
     setConfirming(true);
     try {
       const response = await fetch(
-        `/api/admin/lessons/${lessonId}/vocabularies/import/confirm`,
+        apiPath(`/api/admin/lessons/${lessonId}/vocabularies/import/confirm`),
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -294,7 +300,7 @@ export function VocabularyPdfImport({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm font-bold text-on-surface">Import from file</p>
-          <p className="text-xs text-on-surface-variant">PDF có text layer · Tối đa 20 MB</p>
+          <p className="text-xs text-on-surface-variant">PDF văn bản hoặc scan · Tối đa 20 MB · OCR tối đa 100 trang ảnh</p>
         </div>
         <button
           type="button"

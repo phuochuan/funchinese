@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath } from "@/lib/app-url";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -94,7 +96,7 @@ export default function AdminCoursesPage() {
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    fetch("/api/admin/courses")
+    fetch(apiPath("/api/admin/courses"))
       .then(r => r.json())
       .then(d => setCourses(d.courses ?? []))
       .finally(() => setLoading(false));
@@ -102,7 +104,7 @@ export default function AdminCoursesPage() {
 
   const handleCreate = async () => {
     setCreating(true);
-    const res = await fetch("/api/admin/courses", {
+    const res = await fetch(apiPath("/api/admin/courses"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title: "Khoá học mới", hskLevel: "HSK1" }),
@@ -122,7 +124,7 @@ export default function AdminCoursesPage() {
       return;
     }
 
-    await fetch(`/api/admin/courses/${course.id}`, {
+    await fetch(apiPath(`/api/admin/courses/${course.id}`), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ isPublished: !course.isPublished }),
@@ -132,7 +134,7 @@ export default function AdminCoursesPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Xoá khoá học này? Toàn bộ chương và bài học cũng sẽ bị xoá.")) return;
-    await fetch(`/api/admin/courses/${id}`, { method: "DELETE" });
+    await fetch(apiPath(`/api/admin/courses/${id}`), { method: "DELETE" });
     setCourses(prev => prev.filter(c => c.id !== id));
   };
 

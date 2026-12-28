@@ -1,5 +1,6 @@
 // src/hooks/useDashboard.ts
 import { useCallback, useEffect, useState } from "react";
+import { apiPath } from "@/lib/app-url";
 
 export interface DashboardData {
   user: {
@@ -132,7 +133,7 @@ export function useDashboard() {
 
     async function fetchDashboard() {
       try {
-        const res = await fetch("/api/student/dashboard", { cache: "no-store" });
+        const res = await fetch(apiPath("/api/student/dashboard"), { cache: "no-store" });
         if (!res.ok) throw new Error("Failed to fetch dashboard");
         const json = await res.json();
         if (!cancelled) setData(json);
@@ -158,7 +159,7 @@ export function useDashboard() {
     );
 
     try {
-      const response = await fetch(`/api/student/notifications/${notificationId}/read`, {
+      const response = await fetch(apiPath(`/api/student/notifications/${notificationId}/read`), {
         method: "PATCH",
       });
       if (!response.ok) throw new Error("Failed to mark notification as read");

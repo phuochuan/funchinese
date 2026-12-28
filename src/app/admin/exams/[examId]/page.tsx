@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath } from "@/lib/app-url";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -22,7 +24,7 @@ export default function ExamDetailPage() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const response = await fetch(`/api/admin/exams/${examId}`, { cache: "no-store" });
+    const response = await fetch(apiPath(`/api/admin/exams/${examId}`), { cache: "no-store" });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || "Không thể tải đề");
     setData(payload);
@@ -42,7 +44,7 @@ export default function ExamDetailPage() {
     if (!data?.revision) return;
     setBusy(true); setError("");
     try {
-      const response = await fetch(path, { method: "POST" });
+      const response = await fetch(apiPath(path), { method: "POST" });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Thao tác thất bại");
       await load();

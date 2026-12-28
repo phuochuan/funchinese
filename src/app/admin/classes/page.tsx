@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath } from "@/lib/app-url";
+
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
@@ -8,6 +10,7 @@ interface ClassItem {
   studentCount: number; scheduleNote: string | null;
   schedules: { dayOfWeek: number; startTime: string; endTime: string; isOnline: boolean }[];
   course: { title: string; hskLevel: string } | null;
+  progress: { completedLessons: number; totalLessons: number; percent: number } | null;
   createdAt: string;
   closedAt: string | null;
   isActive: boolean;
@@ -35,7 +38,7 @@ function CreateClassModal({ onClose, onCreated }: {
   const [error,    setError]    = useState("");
 
   useEffect(() => {
-    fetch("/api/admin/courses")
+    fetch(apiPath("/api/admin/courses"))
       .then(r => r.json())
       .then(d => setCourses(d.courses ?? []));
   }, []);
@@ -43,7 +46,7 @@ function CreateClassModal({ onClose, onCreated }: {
   const submit = async () => {
     if (!name.trim()) { setError("Tên lớp là bắt buộc"); return; }
     setSaving(true);
-    const res = await fetch("/api/admin/classes", {
+    const res = await fetch(apiPath("/api/admin/classes"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, courseId: courseId || null }),
@@ -132,7 +135,7 @@ export default function AdminClassesPage() {
   const fetchClasses = useCallback(async (q = "", status: ClassStatusFilter = "active") => {
     setLoading(true);
     const params = new URLSearchParams({ q, status });
-    const res  = await fetch(`/api/admin/classes?${params.toString()}`);
+    const res  = await fetch(apiPath(`/api/admin/classes?${params.toString()}`));
     const data = await res.json();
     setClasses(data.classes ?? []);
     setStats(data.stats ?? null);
@@ -154,7 +157,7 @@ export default function AdminClassesPage() {
     if (!confirm(`Đóng lớp "${cls.name}"? Điểm lớp sẽ được chốt và không thể tiếp tục thêm học viên hay cập nhật lớp.`)) return;
 
     setDeletingClassId(cls.id);
-    const res = await fetch(`/api/admin/classes/${cls.id}/close`, { method: "POST" });
+    const res = await fetch(apiPath(`/api/admin/classes/${cls.id}/close`), { method: "POST" });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       alert(data.error ?? "Không đóng được lớp học");
@@ -310,11 +313,35 @@ export default function AdminClassesPage() {
                 </div>
 
                 {/* Progress */}
-                <div className="hidden md:block w-24 flex-shrink-0">
-                  <p className="text-[10px] text-on-surface-variant uppercase font-bold mb-1">Tiến độ</p>
-                  <div className="h-1.5 bg-surface-container rounded-full overflow-hidden">
-                    <div className="h-full bg-primary rounded-full" style={{ width: "60%" }} />
+                <div className="hidden w-36 flex-shrink-0 md:block">
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <p className="text-[10px] font-bold uppercase text-on-surface-variant">Tiến độ</p>
+                    {cls.progress && (
+                      <p className="text-[10px] font-bold text-primary">{cls.progress.percent}%</p>
+                    )}
                   </div>
+                  {cls.progress ? (
+                    <>
+                      <div
+                        className="h-1.5 overflow-hidden rounded-full bg-surface-container"
+                        role="progressbar"
+                        aria-label={`Tiến độ lớp ${cls.name}`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={cls.progress.percent}
+                      >
+                        <div
+                          className="h-full rounded-full bg-primary transition-[width]"
+                          style={{ width: `${cls.progress.percent}%` }}
+                        />
+                      </div>
+                      <p className="mt-1 text-[10px] text-on-surface-variant">
+                        {cls.progress.completedLessons}/{cls.progress.totalLessons} bài đã dạy
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-[10px] text-on-surface-variant">Chưa liên kết khóa học</p>
+                  )}
                 </div>
 
                 {/* Actions */}

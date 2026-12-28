@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath, appResourceUrl } from "@/lib/app-url";
+
 import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,7 +71,7 @@ export default function SttTestPage() {
     try {
       const formData = new FormData();
       formData.append("audio", audioFile);
-      const response = await fetch("/api/admin/stt-test/transcribe", {
+      const response = await fetch(apiPath("/api/admin/stt-test/transcribe"), {
         method: "POST",
         body: formData,
       });
@@ -139,7 +141,7 @@ export default function SttTestPage() {
       {audioUrl && (
         <section className="rounded-2xl border border-outline-variant/10 bg-surface-container-lowest p-5 md:p-6">
           <h2 className="mb-3 text-sm font-bold text-on-surface">Audio</h2>
-          <audio controls src={audioUrl} className="w-full" />
+          <audio controls src={appResourceUrl(audioUrl)} className="w-full" />
         </section>
       )}
 

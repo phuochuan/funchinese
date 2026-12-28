@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "checksum": "16021481fb2f756707b995a9ac4ab509dcd6b8348a526eabea1395dc6ce7a390",
-  "generatedAt": "2026-11-27T16:35:29.730Z",
-  "documents": 19,
+  "checksum": "976353d754263c0c2ee51209599591c58ba941e665914e2f29e4deabb7b4186f",
+  "generatedAt": "2026-12-06T14:21:16.990Z",
+  "documents": 21,
   "chunks": [
     {
       "id": "9e4e2d478b1f0b03fad5",
@@ -197,24 +197,24 @@
       }
     },
     {
-      "id": "e4d4c330424f18db1985",
+      "id": "f9f8af9bec1ce5a0de02",
       "documentId": "4aa380dbf53ea37c",
       "title": "FunChinese AI documentation chatbot",
       "source": "docs/features/ai-chatbot.md",
       "chunkIndex": 5,
-      "content": "## Chatbox appearance and visit greeting\n\nTeachers can configure **Cài đặt → Chatbox · Ảnh và câu chào** at `/admin/settings`:\n\n- Upload a PNG, JPEG, WebP, or GIF mascot (up to 5 MB), or restore the default panda.\n- Enter a Chinese slogan (1–300 characters), preview the same portrait frame and greeting shown to students, and listen at the selected speed.\n- The full mascot image fits inside an 88×112 px portrait frame without cropping or stretching. The greeting stays inside the viewport while dragging or resizing.\n- Saving creates/reuses Azure Chinese TTS audio before updating settings. TTS failure leaves the current settings unchanged.\n\n`AppSetting.chatbotImageKey`, `chatbotSlogan`, and `chatbotAudioKey` store shared settings.\nApply migration `20261127120000_add_chatbot_settings` and run `npx prisma generate` before deploying.\nImages and generated audio remain private S3 objects; authenticated responses contain temporary signed URLs.\n\n`GET /api/ai/settings` requires an authenticated, existing user. `PUT /api/admin/settings/chatbot`\nrequires the teacher role and multipart fields `slogan`, optional `image`, and optional `resetImage=true`.\nOmitting `image` preserves the existing mascot; reset restores the bundled panda. Existing objects are not deleted.",
+      "content": "## Chatbox appearance and visit greeting\n\nTeachers can configure **Cài đặt → Chatbox · Ảnh và câu chào** at `/admin/settings`:\n\n- Upload a PNG, JPEG, WebP, or GIF mascot (up to 5 MB), or restore the default panda.\n- Enter a Vietnamese or Chinese slogan (1–300 characters) and preview the same portrait frame and greeting shown to students. Chinese slogans also support audio preview at the selected speed.\n- The full mascot image fits inside an 88×112 px portrait frame without cropping or stretching. The greeting stays inside the viewport while dragging or resizing.\n- Saving a Chinese slogan creates/reuses Azure Chinese TTS audio before updating settings. TTS failure leaves the current settings unchanged. Vietnamese slogans save without TTS and clear the previous greeting audio reference.\n\n`AppSetting.chatbotImageKey`, `chatbotSlogan`, and `chatbotAudioKey` store shared settings.\nApply migration `20261127120000_add_chatbot_settings` and run `npx prisma generate` before deploying.\nImages and generated audio remain private S3 objects; authenticated responses contain temporary signed URLs.\n\n`GET /api/ai/settings` requires an authenticated, existing user. `PUT /api/admin/settings/chatbot`\nrequires the teacher role and multipart fields `slogan`, optional `image`, and optional `resetImage=true`.\nOmitting `image` preserves the existing mascot; reset restores the bundled panda. Existing objects are not deleted.",
       "metadata": {
         "format": "markdown",
         "section": "Chatbox appearance and visit greeting"
       }
     },
     {
-      "id": "1d8e74926d64ddb37e87",
+      "id": "dec36c2f48099f2b2eda",
       "documentId": "4aa380dbf53ea37c",
       "title": "FunChinese AI documentation chatbot",
       "source": "docs/features/ai-chatbot.md",
       "chunkIndex": 6,
-      "content": "On each fresh widget mount (full visit/reload in the existing student and teacher areas), the greeting\nappears in a speech bubble and attempts playback at **0.85×** by default (slower than normal speech).\nBoth admin preview and student playback use the same speed helper, setting `defaultPlaybackRate`,\n`playbackRate`, and pitch preservation. Students can choose 0.7×, 0.85×, 1×, or 1.3× directly in the greeting.\nChanging speed updates the current audio without replaying the greeting. Replay and metadata loading retain the selected speed.\nIf autoplay is blocked, playback retries after a pointer/keyboard interaction; a replay button is also available.\nClosing the greeting or hiding the mascot stops its audio. Client navigation within a mounted layout does\nnot repeat the greeting. Closing the greeting reveals the existing unread-notification bubble.\nThe default Chinese slogan also uses cached Azure TTS when no custom greeting has been saved.\n\nFocused API checks: `node scripts/test-chatbot-settings.cjs`.\n\n- `DEEPSEEK_API_KEY` is required on the server and is reused from existing AI features.\n- `DEEPSEEK_CHAT_MODEL` is optional and defaults to `deepseek-chat`.",
+      "content": "On each fresh widget mount (full visit/reload in the existing student and teacher areas), the greeting\nappears as text only in a speech bubble. The widget does not create an audio player, play greeting audio,\nor show listening and playback-speed controls. Admin audio preview remains available in settings.\nClient navigation within a mounted layout does\nnot repeat the greeting. Closing the greeting reveals the existing unread-notification bubble.\nThe default slogan is Vietnamese and does not generate audio.\n\nFocused API checks: `node scripts/test-chatbot-settings.cjs`.\n\n- `DEEPSEEK_API_KEY` is required on the server and is reused from existing AI features.\n- `DEEPSEEK_CHAT_MODEL` is optional and defaults to `deepseek-chat`.",
       "metadata": {
         "format": "markdown",
         "section": "FunChinese AI documentation chatbot"
@@ -689,11 +689,23 @@
       }
     },
     {
-      "id": "72e37544652e7822abc1",
+      "id": "27e2ed8592503c9d1a1b",
       "documentId": "6da9da5ad84deea1",
       "title": "Authentication System",
       "source": "docs/features/authentication.md",
       "chunkIndex": 7,
+      "content": "## Client session-expiry handling\n\nAuthenticated student and admin layouts check `/api/auth/session-status` before mounting\ntheir protected screens and whenever a hidden tab becomes visible again. The endpoint uses the\ntracked `UserLoginSession.expiresAt` value as the authority and returns server time so the client\ndoes not depend on the device clock.\n\n- With more than five hours remaining, the application continues normally.\n- Below five hours, it shows a dismissible reminder to sign in again.\n- Below thirty minutes, it shows an urgent reminder even if the earlier reminder was dismissed.\n- At expiry, after revocation, or when a heartbeat receives `401`, the application clears the\n  Auth.js cookie and redirects to `/login`, preserving a safe same-origin return path.\n\nOnly `401` represents a missing or expired authentication session. A `403` remains an\nauthorization or learning-access decision (for example a locked lesson) and must not trigger\nlogout. API routes bypass the page Proxy and return their own JSON auth responses.",
+      "metadata": {
+        "format": "markdown",
+        "section": "Client session-expiry handling"
+      }
+    },
+    {
+      "id": "2ff628ec505981b2e532",
+      "documentId": "6da9da5ad84deea1",
+      "title": "Authentication System",
+      "source": "docs/features/authentication.md",
+      "chunkIndex": 8,
       "content": "## Student password change\n\nStudents can change their password in `/home/student/settings`. The form requires the current\npassword, a new password of 8–72 characters, and matching confirmation. `PATCH\n/api/profile/password` authenticates the request, requires a tracked login session, rate-limits failed\nor repeated attempts, verifies the current bcrypt hash, rejects reuse of the current password, and\nstores a bcrypt hash with cost 12. A successful change clears `passwordMustChange`, preserves the\ncurrent login session, and revokes every other valid login session for that account.",
       "metadata": {
         "format": "markdown",
@@ -701,11 +713,11 @@
       }
     },
     {
-      "id": "a2ee828616759d7de063",
+      "id": "9cbd400f73556e9e98d6",
       "documentId": "6da9da5ad84deea1",
       "title": "Authentication System",
       "source": "docs/features/authentication.md",
-      "chunkIndex": 8,
+      "chunkIndex": 9,
       "content": "## Environment Variables\n\n```env\nNEXTAUTH_URL=\"http://localhost:3000\"\nNEXTAUTH_SECRET=\"random-secret-string\"\nDATABASE_URL=\"postgresql://...\"\n```",
       "metadata": {
         "format": "markdown",
@@ -917,12 +929,12 @@
       }
     },
     {
-      "id": "796ff42129e884cb86af",
+      "id": "950a9e274dd53486cc23",
       "documentId": "4a7f26fb2b51cb1a",
       "title": "Classes & Schedule",
       "source": "docs/features/classes.md",
       "chunkIndex": 17,
-      "content": "## Teacher: Class List (`/admin/classes`)\n- Card per class: name, student count, join code, linked course\n- Filter trạng thái: đang hoạt động / đã đóng / tất cả; mặc định chỉ hiện lớp đang hoạt động\n- Create new class button\n- Toggle publish/unpublish\n- Delete (cascade: members, schedules, sessions)",
+      "content": "## Teacher: Class List (`/admin/classes`)\n- Card per class: name, student count, join code, linked course\n- Thanh tiến độ lấy số bài đã được giáo viên đánh dấu hoàn thành trên tổng số bài của khoá học chính; khoá bổ sung không được cộng vào tỷ lệ này\n- Filter trạng thái: đang hoạt động / đã đóng / tất cả; mặc định chỉ hiện lớp đang hoạt động\n- Create new class button\n- Toggle publish/unpublish\n- Delete (cascade: members, schedules, sessions)",
       "metadata": {
         "format": "markdown",
         "section": "Teacher: Class List (`/admin/classes`)"
@@ -1313,24 +1325,24 @@
       }
     },
     {
-      "id": "208953163cd20233f0e9",
+      "id": "45aac08a798d78ed2dd2",
       "documentId": "167aa6c63088a0d8",
       "title": "Flashcard Session Refactor",
       "source": "docs/features/flashcard-session-refactor.md",
       "chunkIndex": 3,
-      "content": "## Session Rules\n\n- Session total = số từ unique trong queue ban đầu sau khi đã filter theo `tier`\n- Nếu user bấm `again`:\n  - từ bị đẩy về cuối queue\n  - result phải ghi nhận đây là một từ yếu trong phiên\n- Nếu user bấm `hard`, `good`, hoặc `easy`:\n  - từ được hoàn tất cho phiên hiện tại",
+      "content": "## Session Rules\n\n- Session total = số từ unique trong queue ban đầu sau khi đã filter theo `tier`\n- Nếu user bấm `again` hoặc `hard`:\n  - từ bị đẩy về cuối queue\n  - result phải ghi nhận đây là một từ yếu trong phiên\n- Nếu user bấm `good` hoặc `easy`:\n  - từ được hoàn tất cho phiên hiện tại",
       "metadata": {
         "format": "markdown",
         "section": "Session Rules"
       }
     },
     {
-      "id": "6a59ba8bdbf878bf30ad",
+      "id": "1514ed42d6ef0a16504b",
       "documentId": "167aa6c63088a0d8",
       "title": "Flashcard Session Refactor",
       "source": "docs/features/flashcard-session-refactor.md",
       "chunkIndex": 4,
-      "content": "## Result Rules\n\n- `accuracy` = số từ đúng ngay lần đầu / session total\n- `retriedCount` = số từ từng bị `again` ít nhất một lần\n- wrong words list chỉ chứa từ unique, không duplicate\n- XP:\n  - `5 XP` cho mỗi từ hoàn tất\n  - `+2 XP` bonus cho mỗi từ đúng ngay lần đầu",
+      "content": "## Result Rules\n\n- `accuracy` = số từ đúng ngay lần đầu / session total\n- `retriedCount` = số từ từng bị `again` hoặc `hard` ít nhất một lần\n- wrong words list chỉ chứa từ unique, không duplicate\n- XP:\n  - `5 XP` cho mỗi từ hoàn tất\n  - `+2 XP` bonus cho mỗi từ đúng ngay lần đầu",
       "metadata": {
         "format": "markdown",
         "section": "Result Rules"
@@ -1457,24 +1469,24 @@
       }
     },
     {
-      "id": "005bd62865c6da371c73",
+      "id": "24c81efe0656e889a416",
       "documentId": "3139a9151ec0235a",
       "title": "Flashcard & Spaced Repetition (SM-2)",
       "source": "docs/features/flashcard.md",
       "chunkIndex": 8,
-      "content": "## Library Page (`/home/student/flashcard`)\n- Daily task card (số từ cần ôn hôm nay)\n- Memory bar chart 6 levels\n- HSK breakdown (mỗi cấp bao nhiêu từ đã học/tổng)\n- Nút \"Học\" để bắt đầu session",
+      "content": "## Library Page (`/home/student/flashcard`)\n- Dropdown multi-select tập từ vựng dùng chung với Quiz: mặc định `Tổng hợp`; có thể chọn một hoặc nhiều HSK đã mở. Lựa chọn lọc toàn bộ thống kê và phiên học, đồng thời được lưu trên trình duyệt.\n- Daily task card (số từ cần ôn hôm nay)\n- Memory bar chart 6 levels\n- HSK breakdown (mỗi cấp bao nhiêu từ đã học/tổng)\n- Nút \"Học\" để bắt đầu session",
       "metadata": {
         "format": "markdown",
         "section": "Library Page (`/home/student/flashcard`)"
       }
     },
     {
-      "id": "1220cb6b389e15f7026b",
+      "id": "5f3719b7bec74bb963eb",
       "documentId": "3139a9151ec0235a",
       "title": "Flashcard & Spaced Repetition (SM-2)",
       "source": "docs/features/flashcard.md",
       "chunkIndex": 9,
-      "content": "## Active Session (`/home/student/flashcard/[hskLevel]`)\n- 3D flip card (Space để lật)\n- Hiển thị ảnh minh hoạ đầu tiên ở mặt trước khi từ vựng có `imageUrls`\n- Chữ Hán trên mặt trước dùng cỡ `text-3xl`; pinyin mặc định ẩn và có nút để người học hiện/ẩn theo nhu cầu\n- Badge cho biết item là từ, cụm từ, câu hay ngữ pháp; câu/ngữ pháp dài tự xuống dòng thay vì bị cắt\n- 4 nút đánh giá: Sai (←) / Khó / Đúng / Dễ (→)\n- Progress bar theo số từ unique đã hoàn tất trong session\n- Kết quả:\n  - accuracy theo lần trả lời đầu tiên\n  - số từ phải làm lại\n  - XP earned\n  - weak words list unique",
+      "content": "## Active Session (`/home/student/flashcard/[hskLevel]`)\n- 3D flip card (Space để lật)\n- Hiển thị ảnh minh hoạ đầu tiên ở mặt trước khi từ vựng có `imageUrls`\n- Chữ Hán trên mặt trước dùng cỡ `text-3xl`; pinyin mặc định ẩn và có nút để người học hiện/ẩn theo nhu cầu\n- Badge cho biết item là từ, cụm từ, câu hay ngữ pháp; câu/ngữ pháp dài tự xuống dòng thay vì bị cắt\n- 4 nút đánh giá: Sai (←) / Khó / Đúng / Dễ (→); Sai và Khó đưa thẻ về cuối queue để làm lại trong cùng phiên\n- Progress bar theo số từ unique đã hoàn tất trong session\n- Kết quả:\n  - accuracy theo lần trả lời đầu tiên\n  - số từ phải làm lại\n  - XP earned\n  - weak words list unique",
       "metadata": {
         "format": "markdown",
         "section": "Active Session (`/home/student/flashcard/[hskLevel]`)"
@@ -1901,12 +1913,120 @@
       }
     },
     {
-      "id": "c4108332655d81f48d9d",
+      "id": "04eee7c60d952f335b0f",
+      "documentId": "4a22cdcd5de33cb8",
+      "title": "Public Learning",
+      "source": "docs/features/public-learning.md",
+      "chunkIndex": 0,
+      "content": "## Status\n\nImplementation complete for the first integrated foundation; **not deployed**. The additive migration\n`20261104120000_add_public_learning_foundation` has not been applied to production. The feature flag\nmust remain closed until the migration, first public admin, publication review, and smoke tests have\nall completed.\n\nPublic learning runs in the existing Next.js application and deployment. It does not have a second\nPM2 process, port, cookie used by V1 Auth.js, or database. Its routes are namespaced under `/learn`.\nThe earlier standalone `public-learning/` directory is a prototype only and is not a deployment unit.",
+      "metadata": {
+        "format": "markdown",
+        "section": "Status"
+      }
+    },
+    {
+      "id": "6698f3c3a2586dc4fa5a",
+      "documentId": "4a22cdcd5de33cb8",
+      "title": "Public Learning",
+      "source": "docs/features/public-learning.md",
+      "chunkIndex": 1,
+      "content": "## Product boundary\n\nThe product is a single public Chinese-learning application, not multi-tenant SaaS. It reuses the\nexisting catalog:\n\n- `Course`, `Chapter`, `Lesson`, and `Vocabulary`;\n- approved media already stored in private S3 or the legacy authenticated local fallback;\n- the existing flashcard scheduling algorithm and Hanzi Writer data.\n\nPublic identities deliberately do not use `users`. Existing teacher admin, global leaderboard,\nclass access, sessions, and reporting query that table with legacy assumptions. Public learners and\ntheir progress use `Learner*` tables so opening registration cannot change V1 account behavior.",
+      "metadata": {
+        "format": "markdown",
+        "section": "Product boundary"
+      }
+    },
+    {
+      "id": "78dca7680c243dd73c0a",
+      "documentId": "4a22cdcd5de33cb8",
+      "title": "Public Learning",
+      "source": "docs/features/public-learning.md",
+      "chunkIndex": 2,
+      "content": "## Routes\n\nPublic pages:\n\n```text\n/learn\n/learn/login\n/learn/register\n/learn/courses\n/learn/courses/:courseId\n```\n\nLearner-authenticated pages:\n\n```text\n/learn/dashboard\n/learn/lessons/:lessonId\n/learn/flashcards\n```\n\nPublic product administration:\n\n```text\n/learn/admin\n/learn/admin/publications\n/learn/admin/publications/:courseId\n```\n\nThe public admin is unrelated to legacy `/admin`. Access requires an enabled\n`PublicAdminMembership`; a V1 `teacher` role grants no public-admin permission.",
+      "metadata": {
+        "format": "markdown",
+        "section": "Routes"
+      }
+    },
+    {
+      "id": "1b8516806bca26606815",
+      "documentId": "4a22cdcd5de33cb8",
+      "title": "Public Learning",
+      "source": "docs/features/public-learning.md",
+      "chunkIndex": 3,
+      "content": "## Authentication\n\nPublic learning uses its own opaque session:\n\n- the browser receives a random 256-bit `funchinese.learner.session` cookie;\n- only its SHA-256 digest is stored in `learner_sessions`;\n- the cookie is HttpOnly, SameSite=Lax, Secure in production, and scoped to `/learn`;\n- sessions expire after 30 days and can be revoked independently of V1 Auth.js;\n- mutation routes validate same-origin browser requests;\n- registration and login have initial per-process throttling.\n\nThe in-memory throttle is acceptable for the current one-instance topology. Moving it to a shared\nstore is a deployment gate before horizontal web scaling.",
+      "metadata": {
+        "format": "markdown",
+        "section": "Authentication"
+      }
+    },
+    {
+      "id": "482dd16dc8d0dd82bbff",
+      "documentId": "4a22cdcd5de33cb8",
+      "title": "Public Learning",
+      "source": "docs/features/public-learning.md",
+      "chunkIndex": 4,
+      "content": "## Publication boundary\n\nLegacy `isPublished` is not sufficient to expose content. A course is public only when both are true:\n\n```text\nCourse.isPublished = true\nPublicCoursePublication.status = PUBLISHED\n```\n\nA lesson additionally requires:\n\n```text\nLesson.isPublished = true\nPublicLessonPublication.status = PUBLISHED\nits parent course is publicly published\n```\n\nMissing publication tables, a closed feature flag, missing rows, drafts, and archived rows all fail\nclosed. `PREMIUM` content is visible as catalog metadata but lesson access remains closed until a\nreviewed subscription/entitlement implementation exists. Only `FREE` lesson content enters learner\nprogress, flashcards, audio, or Hanzi APIs.\n\nPublic browser requests never generate paid TTS. Audio absent from the curated catalog returns 404\nand must be prepared through the existing content workflow.",
+      "metadata": {
+        "format": "markdown",
+        "section": "Publication boundary"
+      }
+    },
+    {
+      "id": "d56dca7b169bd41f3b52",
+      "documentId": "4a22cdcd5de33cb8",
+      "title": "Public Learning",
+      "source": "docs/features/public-learning.md",
+      "chunkIndex": 5,
+      "content": "## Data model\n\nThe additive migration creates:\n\n- `learners`, sessions, email-verification tokens, and password-reset tokens;\n- public admin membership and audit logs;\n- course and lesson publication rows;\n- learner lesson, vocabulary, Hanzi, quiz, and daily-activity progress.\n\nNo existing table or column is dropped, renamed, or made non-null. Relations added to the Prisma\nschema do not modify existing tables.",
+      "metadata": {
+        "format": "markdown",
+        "section": "Data model"
+      }
+    },
+    {
+      "id": "4d656395ebf750329542",
+      "documentId": "4a22cdcd5de33cb8",
+      "title": "Public Learning",
+      "source": "docs/features/public-learning.md",
+      "chunkIndex": 6,
+      "content": "## Safe rollout\n\n1. Keep `PUBLIC_LEARNING_ENABLED=false`.\n2. Back up production and verify the backup.\n3. Rehearse `20261104120000_add_public_learning_foundation` on a recent disposable clone.\n4. Run V1 login, teacher admin, courses, flashcards, quiz, and exam smoke tests on the clone.\n5. Apply the additive migration using migration credentials.\n6. Build the same FunChinese application artifact; do not create a second PM2 app. The flag must be\n   set for the build as well as runtime because public catalog pages can be prerendered.\n7. Temporarily set `PUBLIC_LEARNING_ENABLED=true` only in a non-public test release on port 9991–9999.\n8. Register the first learner through `/learn/register`.\n9. Grant the first admin explicitly:\n\n```bash\nnpx ts-node --compiler-options '{\"module\":\"CommonJS\"}' \\\n  scripts/public-learning/grant-admin.ts \\\n  --email=<explicit-email> \\\n  --role=SUPER_ADMIN\n```\n\n10. Publish one V1-published course and selected lessons from `/learn/admin/publications`.\n11. Test registration, login, catalog, lesson completion, flashcards, audio, Hanzi, admin denial, and logout.\n12. Review audit entries, logs, and catalog data before enabling the flag on the production process.",
+      "metadata": {
+        "format": "markdown",
+        "section": "Safe rollout"
+      }
+    },
+    {
+      "id": "2a96c5f71de2a8c207d9",
+      "documentId": "4a22cdcd5de33cb8",
+      "title": "Public Learning",
+      "source": "docs/features/public-learning.md",
+      "chunkIndex": 7,
+      "content": "## Rollback\n\nSet `PUBLIC_LEARNING_ENABLED=false` and restart only the already shared FunChinese application when\nthe owner authorizes a deployment change. Keep additive tables for diagnosis. Do not drop the public\ntables as a normal rollback, and do not restore the shared database unless both V1 and public learner\nactivity have been explicitly reconciled.",
+      "metadata": {
+        "format": "markdown",
+        "section": "Rollback"
+      }
+    },
+    {
+      "id": "848a5e5ab3ef1f1674fa",
+      "documentId": "4a22cdcd5de33cb8",
+      "title": "Public Learning",
+      "source": "docs/features/public-learning.md",
+      "chunkIndex": 8,
+      "content": "## Current limitations before public launch\n\n- Email verification and password-reset delivery have schema support but no email workflow yet.\n- Premium content has no subscription entitlement and therefore remains inaccessible.\n- Public vocabulary quiz is implemented for free published content; richer AI question types and\n  quiz history/review pages remain future slices.\n- Public Hanzi practice renders and authenticates its data access; persistence of per-character\n  results is the next learning slice.\n- Rate limiting is process-local while production has one web instance.\n- No production migration, admin grant, content publication, or deployment has been performed.",
+      "metadata": {
+        "format": "markdown",
+        "section": "Current limitations before public launch"
+      }
+    },
+    {
+      "id": "eb444352c57840013f90",
       "documentId": "d833be3512dee302",
       "title": "Quiz cá nhân hóa theo lớp",
       "source": "docs/features/quiz-hsk.md",
       "chunkIndex": 0,
-      "content": "## Phạm vi học tập\n\nTrang `/home/student/quiz` chỉ mở từ vựng thuộc:\n\n1. lớp đang hoạt động mà học sinh là thành viên;\n2. bài học đã được giáo viên đánh dấu `ClassLesson.completedAt`;\n3. trình độ HSK của khóa học gắn với lớp.\n\nLogic phạm vi dùng chung nằm trong `src/lib/flashcard-server.ts`. Học sinh không có bài đã dạy sẽ chưa thể bắt đầu quiz.",
+      "content": "## Phạm vi học tập\n\nTrang `/home/student/quiz` chỉ mở từ vựng thuộc:\n\n1. lớp đang hoạt động mà học sinh là thành viên;\n2. bài học đã được giáo viên đánh dấu `ClassLesson.completedAt`;\n3. trình độ HSK của khóa học gắn với lớp.\n\nLogic phạm vi dùng chung nằm trong `src/lib/flashcard-server.ts`. Học sinh không có bài đã dạy sẽ chưa thể bắt đầu quiz.\n\nHọc sinh dùng dropdown multi-select để chọn `Tổng hợp` (mặc định), một hoặc nhiều cấp HSK đã mở. Lựa chọn tập từ vựng được dùng chung với Flashcard; nếu chỉ chọn HSK 3, cả phiên flashcard và quiz kế tiếp chỉ lấy từ HSK 3.",
       "metadata": {
         "format": "markdown",
         "section": "Phạm vi học tập"
@@ -2006,6 +2126,78 @@
       "metadata": {
         "format": "markdown",
         "section": "Luyện đề"
+      }
+    },
+    {
+      "id": "51ef77369d208738da83",
+      "documentId": "820721b810a3e6f5",
+      "title": "AI Speaking Practice",
+      "source": "docs/features/speaking-practice.md",
+      "chunkIndex": 0,
+      "content": "## Availability\n\nThe student route `/home/student/speaking` is available to authenticated students. The browser requests microphone access only after the student presses the microphone button.",
+      "metadata": {
+        "format": "markdown",
+        "section": "Availability"
+      }
+    },
+    {
+      "id": "ed6a94583c0941f93c47",
+      "documentId": "820721b810a3e6f5",
+      "title": "AI Speaking Practice",
+      "source": "docs/features/speaking-practice.md",
+      "chunkIndex": 1,
+      "content": "## Overview\n\nStudent route `/home/student/speaking` provides short Mandarin voice conversations with an AI partner. The student records up to 30 seconds, sees the recognized Mandarin transcript, receives a short Simplified Chinese response, and hears that response through Azure Speech TTS.\n\nThe primary UI is an immersive voice room rather than a chat timeline. It centers the AI partner, live listening/thinking/speaking states, and a large microphone control. AI captions are hidden by default and can be toggled independently with the `Phụ đề` control. Full conversation text remains available from the separate `Kịch bản` transcript drawer.\n\nThe feature is intentionally turn-based and optimized for low latency. Audio is encoded as 16 kHz mono PCM WAV in the browser and sent once to the server. After speech has started, 1.4 seconds of sustained silence automatically ends and sends the turn; the student can still press the microphone control to send immediately. Neither recordings nor conversation history are persisted.",
+      "metadata": {
+        "format": "markdown",
+        "section": "Overview"
+      }
+    },
+    {
+      "id": "cf7bd5f63580730e29f1",
+      "documentId": "820721b810a3e6f5",
+      "title": "AI Speaking Practice",
+      "source": "docs/features/speaking-practice.md",
+      "chunkIndex": 2,
+      "content": "## Runtime flow\n\n1. The browser records microphone PCM samples and creates a WAV file without an upload or conversion dependency.\n2. `POST /api/student/speaking/turn` verifies a student session, validates the file and recent history, and rate-limits each student.\n3. Azure Speech short-audio REST STT transcribes Mandarin (`zh-CN`).\n4. The server resolves the highest HSK level from the student's active classes, defaulting to HSK 1 when no active class has a course.\n5. OpenAI Responses API uses `gpt-6-luna` with `reasoning.effort: none`, streaming, and Structured Outputs to generate one short Chinese sentence plus vocabulary annotations.\n6. As soon as the complete `answer` field arrives in the structured stream, `generateZhAudioData()` starts Azure Speech TTS while OpenAI continues generating vocabulary. It converts only the Chinese answer to MP3 without storing it in S3.\n7. The API returns transcript, answer, vocabulary (Hanzi, tone-marked pinyin, and Vietnamese meaning), resolved HSK level, and base64 MP3 in one JSON response. The client plays it immediately and offers replay.\n\nSuccessful turn responses include a `Server-Timing` header for `stt`, `ai`, `tts`, and total request duration. The server logs the same durations without transcript or answer content.\n\nOnly the latest eight messages are sent as context. The student cannot override the prompt level from the browser: each turn uses the highest HSK level of the student's active class memberships and instructs the model not to exceed that level. The header shows the resolved level, and the transcript drawer includes a separate `Từ vựng & pinyin` tab for the annotated words in each AI response.",
+      "metadata": {
+        "format": "markdown",
+        "section": "Runtime flow"
+      }
+    },
+    {
+      "id": "0e71d1cca0588a9e03e7",
+      "documentId": "820721b810a3e6f5",
+      "title": "AI Speaking Practice",
+      "source": "docs/features/speaking-practice.md",
+      "chunkIndex": 3,
+      "content": "Audio playback speed follows the resolved HSK level and is stored with each in-memory assistant turn so replay remains consistent: HSK 1–2 uses `0.7x`, HSK 3–4 uses `1x`, and HSK 5–6 uses `1.2x`. Playback speed is intentionally hidden from the student UI. The browser preserves pitch while changing playback rate; Azure still generates one normal-speed MP3 per turn.",
+      "metadata": {
+        "format": "markdown",
+        "section": "AI Speaking Practice"
+      }
+    },
+    {
+      "id": "33c046f2eb865f590256",
+      "documentId": "820721b810a3e6f5",
+      "title": "AI Speaking Practice",
+      "source": "docs/features/speaking-practice.md",
+      "chunkIndex": 4,
+      "content": "## Configuration\n\nRequired server variables:\n\n```env\nOPENAI_KEY=\"...\"\nAZURE_SPEECH_KEY=\"...\"\nAZURE_SPEECH_REGION=\"koreacentral\"\n```\n\nOptional variables:\n\n```env\nOPENAI_SPEAKING_MODEL=\"gpt-6-luna\"\nAZURE_SPEECH_STT_TIMEOUT_MS=\"15000\"\nAZURE_SPEECH_STT_ENDPOINT=\"https://koreacentral.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1\"\n```\n\n`OPENAI_API_KEY` is accepted as a fallback, but `OPENAI_KEY` is the deployment variable for this feature. Provider credentials remain server-only.",
+      "metadata": {
+        "format": "markdown",
+        "section": "Configuration"
+      }
+    },
+    {
+      "id": "5ae9fc3ea38b54c14ae1",
+      "documentId": "820721b810a3e6f5",
+      "title": "AI Speaking Practice",
+      "source": "docs/features/speaking-practice.md",
+      "chunkIndex": 5,
+      "content": "## Limits and errors\n\n- WAV uploads are limited to 2 MB; the UI automatically stops at 30 seconds.\n- Each app process accepts up to 15 turns per student per minute.\n- No recognized Mandarin returns HTTP 422 with a retry hint.\n- Missing or unavailable Azure/OpenAI providers return HTTP 503 without exposing credentials or provider response bodies.\n- If AI succeeds but TTS fails, text remains available and the client can continue the conversation.",
+      "metadata": {
+        "format": "markdown",
+        "section": "Limits and errors"
       }
     },
     {
@@ -2177,12 +2369,12 @@
       }
     },
     {
-      "id": "ab52dfe7ce541063fa8d",
+      "id": "2c2dcef18b71192cbc9a",
       "documentId": "f074bb790aa1c0e0",
       "title": "Vocabulary PDF Import",
       "source": "docs/features/vocabulary-pdf-import.md",
       "chunkIndex": 0,
-      "content": "## Overview\n\nTeacher có thể import learning item ngay trong Lesson Editor bằng PDF có text layer. Learning item gồm `WORD`, `PHRASE`, `SENTENCE`, `GRAMMAR`; tất cả được lưu trong ngân hàng `Vocabulary`, gắn vào lesson và dùng chung cho flashcard/quiz.",
+      "content": "## Overview\n\nTeacher có thể import learning item ngay trong Lesson Editor bằng PDF có text layer hoặc PDF scan/ảnh. Learning item gồm `WORD`, `PHRASE`, `SENTENCE`, `GRAMMAR`; tất cả được lưu trong ngân hàng `Vocabulary`, gắn vào lesson và dùng chung cho flashcard/quiz.",
       "metadata": {
         "format": "markdown",
         "section": "Overview"
@@ -2201,72 +2393,72 @@
       }
     },
     {
-      "id": "53e6129e38c263e68c56",
+      "id": "72e0aa0cf6ad85c3630f",
       "documentId": "f074bb790aa1c0e0",
       "title": "Vocabulary PDF Import",
       "source": "docs/features/vocabulary-pdf-import.md",
       "chunkIndex": 2,
-      "content": "1. `POST /api/admin/lessons/:lessonId/vocabularies/import/preview`\n   - multipart field `file`\n   - chỉ nhận `application/pdf`, đuôi `.pdf`, tối đa 20 MB và magic bytes `%PDF-`\n   - validate và lưu PDF vào thư mục private `data/vocabulary-import-jobs/`\n   - tạo `VocabularyImportJob` rồi trả `202 Accepted` ngay; request không chờ PDF parser hoặc DeepSeek\n   - response gồm `jobId`, `eventsUrl`, `statusUrl`, `resultUrl`\n2. Client mở `EventSource` tới `GET /api/admin/vocabulary-import/jobs/:jobId/events`.\n   - nhận các event `progress`, `completed`, `failed`\n   - SSE chỉ chứa trạng thái nhỏ, không truyền PDF, ảnh hoặc preview base64\n   - nếu proxy/CDN làm hỏng kết nối SSE, client tự chuyển sang polling `statusUrl` mỗi giây\n3. PM2 process `funchinese-vocabulary-worker` claim job bằng PostgreSQL `FOR UPDATE SKIP LOCKED`.\n   - extract text + embedded images, không OCR\n   - gửi candidate cùng raw text từng trang có đánh số dòng sang DeepSeek để phân đoạn, ghép/tách dòng, phân loại và chuẩn hóa; tuyệt đối không gửi image/data URL\n   - DeepSeek được phép ghép câu/ngữ pháp bị xuống dòng hoặc tách nhiều item nằm chung một block, đồng thời trả `sourceIds`, `sourcePage`, `sourceLines` để truy vết\n   - tắt DeepSeek thinking mode, timeout từng batch 150 giây\n   - ghép kết quả chữ đã tinh chỉnh với ảnh gốc theo `id`\n   - ghi preview tạm vào file private và đánh dấu job `COMPLETED`\n4. Sau event `completed`, client gọi `GET /api/admin/vocabulary-import/jobs/:jobId/result` và hiển thị preview.\n5. Teacher sửa/bỏ dòng hoặc chọn/bỏ ảnh trong preview.\n6. `POST /api/admin/lessons/:lessonId/vocabularies/import/confirm`\n   - lưu ảnh được chọn vào private AWS S3 theo dạng `images/words/<chữ-Trung>.png` và chỉ ghi object key vào `Vocabulary.imageUrls`\n   - tạo learning item mới hoặc dùng lại item cùng nội dung + HSK level + `contentType`\n   - attach vào lesson trong Prisma transaction\n   - duplicate trong cùng lesson/payload được skip, không overwrite",
+      "content": "1. `POST /api/admin/lessons/:lessonId/vocabularies/import/preview`\n   - multipart field `file`\n   - nhận đuôi `.pdf`, tối đa 20 MB và magic bytes `%PDF-`; MIME phải là `application/pdf`, rỗng hoặc `application/octet-stream` (một số trình duyệt không xác định được MIME của PDF)\n   - từ chối file rỗng; multipart không đọc được trả `400` với hướng dẫn chọn lại file, request vượt giới hạn (cộng 1 MB multipart overhead) trả `413` trước khi đọc body\n   - validate và lưu PDF vào thư mục private `data/vocabulary-import-jobs/`\n   - tạo `VocabularyImportJob` rồi trả `202 Accepted` ngay; request không chờ PDF parser hoặc OpenAI\n   - response gồm `jobId`, `eventsUrl`, `statusUrl`, `resultUrl`\n2. Client mở `EventSource` tới `GET /api/admin/vocabulary-import/jobs/:jobId/events`.\n   - nhận các event `progress`, `completed`, `failed`\n   - SSE chỉ chứa trạng thái nhỏ, không truyền PDF, ảnh hoặc preview base64\n   - nếu proxy/CDN làm hỏng kết nối SSE, client tự chuyển sang polling `statusUrl` mỗi giây\n3. PM2 process `funchinese-production-worker` claim job bằng một câu PostgreSQL atomic `UPDATE` với `FOR UPDATE SKIP LOCKED`, tránh interactive transaction timeout khi polling.\n   - đọc text layer; trang không có chữ Trung tự chuyển sang OCR local bằng Tesseract (`chi_sim+vie+eng`), sau đó trích embedded images\n   - render từng trang cần OCR ở chiều rộng 2000 px và nhận dạng tuần tự, một tiến trình OCR/một trang trong bộ nhớ; timeout render 30 giây, OCR 45 giây/trang, tối đa 100 trang cần OCR và ngân sách 10 phút (kiểm tra giữa các trang)\n   - thử phân đoạn tự động trước; nếu chưa nhận ra chữ Trung thì thử chế độ sparse text trong cùng timeout để đọc slide có chữ rải rác\n   - trang có text tiếng Trung giữ nguyên và không cần OCR; OCR không nhận ra chữ Trung thì giữ text gốc để báo trang cần kiểm tra\n   - ảnh dùng chung giữa các trang được đọc từ `commonObjs` theo ID `g_`, kể cả khi dữ liệu chưa đến; không dùng `has()` để chọn nhầm kho ảnh cục bộ của trang\n   - timeout đọc text 60 giây, trích ảnh 45 giây, chờ từng ảnh 5 giây; timeout trả lỗi thay vì chờ vô hạn\n   - gửi candidate cùng raw text từng trang có đánh số dòng sang OpenAI Responses API (`gpt-5-nano`) để phân đoạn, ghép/tách dòng, phân loại và chuẩn hóa; tuyệt đối không gửi image/data URL\n   - mỗi batch thuộc một trang, tối đa 30 candidate, để tránh AI ghép nhầm nội dung giữa các slide\n   - AI được phép ghép câu/ngữ pháp bị xuống dòng hoặc tách nhiều item nằm chung một block, đồng thời trả `sourceIds`, `sourcePage`, `sourceLines` để truy vết\n   - dùng Structured Outputs với JSON Schema strict, `reasoning.effort: low`, `store: false`, tối đa 8192 output token và timeout từng batch 150 giây; pinyin/nghĩa Việt là chuỗi bắt buộc để tránh placeholder rỗng trên dữ liệu OCR\n   - ghép kết quả chữ đã tinh chỉnh với ảnh gốc theo `id`\n   - ghi preview tạm vào file private và đánh dấu job `COMPLETED`\n4. Sau event `completed`, client gọi `GET /api/admin/vocabulary-import/jobs/:jobId/result` và hiển thị preview.\n5. Teacher sửa/bỏ dòng hoặc chọn/bỏ ảnh trong preview.\n6. `POST /api/admin/lessons/:lessonId/vocabularies/import/confirm`\n   - lưu ảnh được chọn vào private AWS S3 theo dạng `images/words/<chữ-Trung>.png` và chỉ ghi object key vào `Vocabulary.imageUrls`\n   - tạo learning item mới hoặc dùng lại item cùng nội dung + HSK level + `contentType`\n   - attach vào lesson trong Prisma transaction\n   - duplicate trong cùng lesson/payload được skip, không overwrite",
       "metadata": {
         "format": "markdown",
         "section": "Vocabulary PDF Import"
       }
     },
     {
-      "id": "e105a2c9d5817b926e1b",
+      "id": "ff927911d72bb3a18a10",
       "documentId": "f074bb790aa1c0e0",
       "title": "Vocabulary PDF Import",
       "source": "docs/features/vocabulary-pdf-import.md",
       "chunkIndex": 3,
-      "content": "## Job States\n\n| Status | Stage | Ý nghĩa |\n| --- | --- | --- |\n| `QUEUED` | `queued` | Job đã lưu, đang chờ worker |\n| `PROCESSING` | `parsing_pdf` | Đang đọc text và embedded images |\n| `PROCESSING` | `refining_vocabulary` | DeepSeek đang tinh chỉnh theo batch |\n| `PROCESSING` | `preparing_preview` | Đang ghi preview private |\n| `COMPLETED` | `completed` | Có thể tải `resultUrl` |\n| `FAILED` | `failed` | `error` chứa lý do an toàn cho teacher |\n\nTrạng thái nằm trong PostgreSQL nên không mất khi browser reload, SSE reconnect hoặc Next.js restart. PDF/result tạm không nằm trong database để tránh JSONB/base64 lớn. Worker cleanup job và file hết hạn sau 24 giờ.",
+      "content": "## Job States\n\n| Status | Stage | Ý nghĩa |\n| --- | --- | --- |\n| `QUEUED` | `queued` | Job đã lưu, đang chờ worker |\n| `PROCESSING` | `parsing_pdf` | Đang đọc text và embedded images |\n| `PROCESSING` | `recognizing_text` | Đang OCR các trang scan/ảnh, tiến độ 10–40% |\n| `PROCESSING` | `refining_vocabulary` | AI đang tinh chỉnh theo batch |\n| `PROCESSING` | `preparing_preview` | Đang ghi preview private |\n| `COMPLETED` | `completed` | Có thể tải `resultUrl` |\n| `FAILED` | `failed` | `error` chứa lý do an toàn cho teacher |\n\nTrạng thái nằm trong PostgreSQL nên không mất khi browser reload, SSE reconnect hoặc Next.js restart. PDF/result tạm không nằm trong database để tránh JSONB/base64 lớn. Worker cleanup job và file hết hạn sau 24 giờ.\n\nTrong lúc xử lý, worker cập nhật heartbeat mỗi 15 giây. Job `PROCESSING` không có cập nhật trong 3 phút được chuyển sang `FAILED` ở lượt kiểm tra phục hồi tiếp theo (khi worker khởi động hoặc giữa các lượt xử lý, tối đa mỗi 30 giây). Teacher thấy thông báo chọn lại file thay vì đứng mãi ở 5%. Job không có candidate tiếng Trung cũng trả lỗi rõ ràng, không báo hoàn tất với 0 item.",
       "metadata": {
         "format": "markdown",
         "section": "Job States"
       }
     },
     {
-      "id": "533cc4924e8cba7fa4a6",
+      "id": "8b1c2f05d6a377b0bb56",
       "documentId": "f074bb790aa1c0e0",
       "title": "Vocabulary PDF Import",
       "source": "docs/features/vocabulary-pdf-import.md",
       "chunkIndex": 4,
-      "content": "## Auth And Privacy\n\n- Mọi endpoint tạo job, status, SSE và result đều yêu cầu teacher session.\n- Query luôn giới hạn theo cả `jobId` và `teacherId`; teacher không subscribe hoặc tải kết quả của người khác.\n- `jobId` là UUID ngẫu nhiên.\n- PDF/result nằm ngoài `public/`; chỉ result route đã auth mới đọc được.\n- Payload DeepSeek được dựng whitelist và không serialize `images`/`dataUrl`.",
+      "content": "## Auth And Privacy\n\n- Mọi endpoint tạo job, status, SSE và result đều yêu cầu teacher session.\n- Query luôn giới hạn theo cả `jobId` và `teacherId`; teacher không subscribe hoặc tải kết quả của người khác.\n- `jobId` là UUID ngẫu nhiên.\n- PDF/result nằm ngoài `public/`; chỉ result route đã auth mới đọc được.\n- Payload OpenAI được dựng whitelist và không serialize `images`/`dataUrl`.\n- OCR chạy trên máy chủ, không gửi ảnh cho nhà cung cấp AI. Ảnh tạm nằm trong thư mục riêng của từng lượt OCR và được xóa cả khi thành công lẫn thất bại.",
       "metadata": {
         "format": "markdown",
         "section": "Auth And Privacy"
       }
     },
     {
-      "id": "bc918cb208fd3bfe0de9",
+      "id": "45e741b020dae0e0189c",
       "documentId": "f074bb790aa1c0e0",
       "title": "Vocabulary PDF Import",
       "source": "docs/features/vocabulary-pdf-import.md",
       "chunkIndex": 5,
-      "content": "## Operations\n\nDatabase migration: `20260813143000_add_vocabulary_import_jobs`. Trên môi trường có migration history đồng bộ, áp dụng bằng `npx prisma migrate deploy` trước khi start worker.\n\nWorker chạy riêng với PM2:\n\n```bash\nnpm run vocabulary-import:worker\n```\n\nProduction process name: `funchinese-vocabulary-worker`. Worker hỗ trợ graceful `SIGINT`/`SIGTERM` và có thể chạy nhiều instance vì claim job dùng row locking.\n\nNginx SSE route phải tắt buffering:\n\n```nginx\nlocation ~ ^/api/admin/vocabulary-import/jobs/[^/]+/events$ {\n    proxy_pass http://localhost:3003;\n    proxy_http_version 1.1;\n    proxy_set_header Host $host;\n    proxy_set_header X-Real-IP $remote_addr;\n    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n    proxy_set_header X-Forwarded-Proto $scheme;\n    proxy_buffering off;\n    proxy_cache off;\n    proxy_read_timeout 3600s;\n}\n```\n\nUseful logs:\n\n```bash\npm2 logs funchinese-vocabulary-worker --lines 100\n```\n\nWorker ghi structured JSON cho các event `vocabulary_import_started`, `vocabulary_import_completed`, `vocabulary_import_failed`, `vocabulary_import_cleanup` kèm `jobId`.",
+      "content": "## Operations\n\nDatabase migration: `20260813143000_add_vocabulary_import_jobs`. Trên môi trường có migration history đồng bộ, áp dụng bằng `npx prisma migrate deploy` trước khi start worker.\n\nWorker chạy riêng với PM2:\n\n```bash\nnpm run vocabulary-import:worker\n```\n\nProduction process name: `funchinese-production-worker`. Worker hỗ trợ graceful `SIGINT`/`SIGTERM` và có thể chạy nhiều instance vì claim job dùng row locking.\n\nMáy chủ worker cần Tesseract và các bộ ngôn ngữ Trung giản thể, Việt, Anh:\n\n```bash\napt-get install tesseract-ocr tesseract-ocr-chi-sim tesseract-ocr-vie tesseract-ocr-eng\ntesseract --list-langs\n```\n\nThiếu binary/bộ ngôn ngữ hoặc quá thời gian OCR sẽ fail job với thông báo rõ ràng; không âm thầm trả preview rỗng. Worker heartbeat vẫn chạy trong lúc OCR.\n\nNginx SSE route phải tắt buffering:\n\n```nginx\nlocation ~ ^/api/admin/vocabulary-import/jobs/[^/]+/events$ {\n    proxy_pass http://localhost:3003;\n    proxy_http_version 1.1;\n    proxy_set_header Host $host;\n    proxy_set_header X-Real-IP $remote_addr;\n    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n    proxy_set_header X-Forwarded-Proto $scheme;\n    proxy_buffering off;\n    proxy_cache off;\n    proxy_read_timeout 3600s;\n}\n```\n\nUseful logs:\n\n```bash\npm2 logs funchinese-production-worker --lines 100\n```\n\nWorker ghi structured JSON cho các event `vocabulary_import_started`, `vocabulary_import_completed`, `vocabulary_import_failed`, `vocabulary_import_cleanup` kèm `jobId`.",
       "metadata": {
         "format": "markdown",
         "section": "Operations"
       }
     },
     {
-      "id": "fca42e75182e290df293",
+      "id": "93f94b1012b35c03dfd7",
       "documentId": "f074bb790aa1c0e0",
       "title": "Vocabulary PDF Import",
       "source": "docs/features/vocabulary-pdf-import.md",
       "chunkIndex": 6,
-      "content": "## Parser Rules\n\n- Chinese: có Unicode `U+3400–U+4DBF` hoặc `U+4E00–U+9FFF`.\n- Pinyin: mọi token phải là syllable Pinyin hợp lệ; hỗ trợ câu dài tới 80 âm tiết ở parser local trước khi AI chuẩn hóa.\n- Meaning: text còn lại sau khi bỏ label trang/template.\n- Một page có thể trả nhiều từ, cụm, câu và cấu trúc ngữ pháp. AI phải giữ nguyên câu hoàn chỉnh dù text layer xuống dòng.\n- Heuristic local chỉ tạo candidate ban đầu; DeepSeek là bước quyết định ranh giới và `contentType`, có raw page context để sửa việc ghép sai.\n- Preview cho phép teacher sửa nội dung, pinyin, nghĩa và loại learning item trước khi xác nhận.\n- Embedded images được hash; ảnh xuất hiện trên ít nhất 50% số page được xem là template/decorative và bị bỏ.\n- `pdf-parse` không cung cấp tọa độ text/image đáng tin cậy. Version này trả `x/y = null` và gán ảnh page-specific cho vocabulary chính của page để teacher review.\n- Worker yêu cầu `DEEPSEEK_API_KEY`. Có thể chọn model qua `DEEPSEEK_VOCABULARY_MODEL` (mặc định `deepseek-v4-flash`). Nếu DeepSeek lỗi, job chuyển `FAILED` và không hiển thị dữ liệu chưa tinh chỉnh như thể đã hoàn tất.",
+      "content": "## Parser Rules\n\n- Chinese: có Unicode `U+3400–U+4DBF` hoặc `U+4E00–U+9FFF`.\n- Pinyin: mọi token phải là syllable Pinyin hợp lệ; hỗ trợ câu dài tới 80 âm tiết ở parser local trước khi AI chuẩn hóa.\n- Meaning: text còn lại sau khi bỏ label trang/template.\n- Một page có thể trả nhiều từ, cụm, câu và cấu trúc ngữ pháp. AI phải giữ nguyên câu hoàn chỉnh dù text layer xuống dòng.\n- Heuristic local chỉ tạo candidate ban đầu; OpenAI là bước quyết định ranh giới và `contentType`, có raw page context để sửa việc ghép sai.\n- Preview cho phép teacher sửa nội dung, pinyin, nghĩa và loại learning item trước khi xác nhận.\n- Embedded images được hash; ảnh xuất hiện trên ít nhất 50% số page được xem là template/decorative và bị bỏ.\n- `pdf-parse` không cung cấp tọa độ text/image đáng tin cậy. Version này trả `x/y = null` và gán ảnh page-specific cho vocabulary chính của page để teacher review.\n- Worker dùng `OPENAI_KEY` đang có của ứng dụng, hỗ trợ `OPENAI_API_KEY` làm fallback. Model riêng cho import là `OPENAI_VOCABULARY_MODEL` (mặc định `gpt-5-nano`); không dùng biến model của luyện nói/chatbot và không tự fallback sang model đắt hơn. Nếu OpenAI lỗi, từ chối, hết output token hoặc trả dữ liệu không hợp lệ, job chuyển `FAILED` thay vì dùng candidate chưa tinh chỉnh. Batch trả JSON hợp lệ với `learningItems: []` được coi là không có nội dung học, báo các trang đó trong preview và giữ các batch đã tinh chỉnh khác. Nếu toàn bộ kết quả rỗng, job vẫn `FAILED`.\n- OpenAI công bố ngừng `gpt-5-nano` ngày **2026-12-11**: cần cập nhật `OPENAI_VOCABULARY_MODEL` trước mốc đó. Theo lựa chọn của chủ dự án ngày 2026-12-05, bản hiện tại vẫn dùng GPT-5 nano để giảm chi phí. Nguồn: https://developers.openai.com/api/docs/deprecations",
       "metadata": {
         "format": "markdown",
         "section": "Parser Rules"
       }
     },
     {
-      "id": "6599bfacbf90aa662c34",
+      "id": "2655178b0fc205bf74df",
       "documentId": "f074bb790aa1c0e0",
       "title": "Vocabulary PDF Import",
       "source": "docs/features/vocabulary-pdf-import.md",
       "chunkIndex": 7,
-      "content": "## Current Limitations\n\n- Không OCR page scan/image-only.\n- Chỉ hỗ trợ PDF; contract parser/import tách riêng để bổ sung PPT/PPTX sau.\n- Queue hiện dùng PostgreSQL polling mỗi giây, phù hợp lưu lượng admin hiện tại; chưa có priority/retry tự động.\n- Giới hạn 20 MB/100 vocabulary vẫn áp dụng.\n- Vocabulary phụ không có meaning được lưu chuỗi rỗng vì schema Vocabulary hiện yêu cầu `meaningVi`.",
+      "content": "## Current Limitations\n\n- OCR có thể đọc sai chữ viết tay, chữ cách điệu, pinyin và ảnh mờ. Teacher cần kiểm tra preview trước khi lưu. Hiện nhận dạng Trung giản thể, chưa có bộ Trung phồn thể riêng.\n- Chỉ hỗ trợ PDF; contract parser/import tách riêng để bổ sung PPT/PPTX sau.\n- Queue hiện dùng PostgreSQL polling mỗi giây, phù hợp lưu lượng admin hiện tại; chưa có priority/retry tự động.\n- Giới hạn 20 MB/100 vocabulary vẫn áp dụng.\n- Vocabulary phụ không có meaning được lưu chuỗi rỗng vì schema Vocabulary hiện yêu cầu `meaningVi`.",
       "metadata": {
         "format": "markdown",
         "section": "Current Limitations"
@@ -2285,23 +2477,47 @@
       }
     },
     {
-      "id": "752373f1acb1c7e366b8",
+      "id": "c5958863f51d1d038a38",
       "documentId": "e02a97f0e5da48c5",
       "title": "Web Push Notifications",
       "source": "docs/features/web-push-notifications.md",
       "chunkIndex": 1,
-      "content": "## Luồng hoạt động\n\n1. Học viên mở menu thông báo và bấm **Bật thông báo trên thiết bị**.\n2. Browser xin quyền, đăng ký `firebase-messaging-sw.js`, lấy FCM token và gửi token về `POST /api/student/push-subscriptions`.\n3. Token được lưu theo user trong `push_subscriptions`; một user có thể có nhiều thiết bị.\n4. Khi server tạo notification chấm bài hoặc tiếp nhận góp ý, Firebase Admin gửi push đến toàn bộ token của user.\n5. Token hết hạn/không hợp lệ được tự xóa sau lần gửi thất bại.\n\nKhi học viên mở website với thông báo chưa đọc, linh vật gấu trúc hiển thị thông báo mới nhất trong\nbong bóng hội thoại. Học viên có thể mở/đánh dấu đã đọc, kéo linh vật sang vị trí khác hoặc ẩn linh vật\ntrong lần truy cập hiện tại. Việc ẩn không được lưu lâu dài nên lần truy cập đầy đủ sau linh vật xuất\nhiện lại bình thường.",
+      "content": "## Luồng hoạt động\n\n1. Học viên mở menu thông báo và bấm **Bật thông báo trên thiết bị**.\n2. Browser xin quyền, đăng ký `firebase-messaging-sw.js`, lấy FCM token và gửi token về `POST /api/student/push-subscriptions`.\n3. Token được lưu theo user trong `push_subscriptions`; một user có thể có nhiều thiết bị.\n4. Khi server tạo notification chấm bài hoặc tiếp nhận góp ý, Firebase Admin gửi push đến toàn bộ token của user.\n5. Token hết hạn/không hợp lệ được tự xóa sau lần gửi thất bại.",
       "metadata": {
         "format": "markdown",
         "section": "Luồng hoạt động"
       }
     },
     {
-      "id": "5dcc96c4bce51d671117",
+      "id": "4921f0cde0194fa09b13",
       "documentId": "e02a97f0e5da48c5",
       "title": "Web Push Notifications",
       "source": "docs/features/web-push-notifications.md",
       "chunkIndex": 2,
+      "content": "## Lịch nhắc tự học hằng ngày\n\n- Tại `/home/student/schedule`, học viên chọn một giờ nhắc mỗi ngày và bật/tắt lịch nhắc.\n- Trình duyệt yêu cầu quyền thông báo ngay khi học viên lưu một lịch đang bật; API chỉ bật lịch khi tài khoản đã có ít nhất một thiết bị nhận push.\n- Giờ nhắc được lưu cùng múi giờ IANA của thiết bị (ví dụ `Asia/Ho_Chi_Minh`) để vẫn đúng khi học viên di chuyển.\n- Worker `npm run study-reminder:worker` kiểm tra lịch định kỳ, tạo notification trong app và gửi FCM. `lastSentOn` chống gửi trùng trong cùng ngày địa phương, kể cả khi có nhiều worker.",
+      "metadata": {
+        "format": "markdown",
+        "section": "Lịch nhắc tự học hằng ngày"
+      }
+    },
+    {
+      "id": "c44283fed904b447542b",
+      "documentId": "e02a97f0e5da48c5",
+      "title": "Web Push Notifications",
+      "source": "docs/features/web-push-notifications.md",
+      "chunkIndex": 3,
+      "content": "## Safari trên iPhone/iPad\n\niOS/iPadOS chỉ cấp quyền Web Push cho web app đã được thêm vào Màn hình chính. Học viên cần mở FunChinese\nbằng Safari, chọn **Chia sẻ → Thêm vào Màn hình chính**, mở lại từ biểu tượng FunChinese rồi bấm bật thông báo.\nWeb App Manifest và Apple web-app metadata được khai báo ở cấp ứng dụng để hỗ trợ luồng cài đặt này.\n\nKhi học viên mở website với thông báo chưa đọc, linh vật gấu trúc hiển thị thông báo mới nhất trong\nbong bóng hội thoại. Học viên có thể mở/đánh dấu đã đọc, kéo linh vật sang vị trí khác hoặc ẩn linh vật\ntrong lần truy cập hiện tại. Việc ẩn không được lưu lâu dài nên lần truy cập đầy đủ sau linh vật xuất\nhiện lại bình thường.",
+      "metadata": {
+        "format": "markdown",
+        "section": "Safari trên iPhone/iPad"
+      }
+    },
+    {
+      "id": "0296a350d0f9f668cd46",
+      "documentId": "e02a97f0e5da48c5",
+      "title": "Web Push Notifications",
+      "source": "docs/features/web-push-notifications.md",
+      "chunkIndex": 4,
       "content": "## Cấu hình bắt buộc\n\n- Client build-time: `NEXT_PUBLIC_FIREBASE_VAPID_KEY`\n- Server runtime: `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`\n\nNếu thiếu cấu hình client, nút bật thông báo báo rõ VAPID key chưa được cấu hình. Nếu thiếu Firebase Admin credentials, notification trong app vẫn hoạt động và push được bỏ qua an toàn.",
       "metadata": {
         "format": "markdown",
@@ -2309,11 +2525,11 @@
       }
     },
     {
-      "id": "116e252afb86ae5aac80",
+      "id": "be8a264233fed6e1f02e",
       "documentId": "e02a97f0e5da48c5",
       "title": "Web Push Notifications",
       "source": "docs/features/web-push-notifications.md",
-      "chunkIndex": 3,
+      "chunkIndex": 5,
       "content": "## Gửi thủ công từ Admin\n\n- Trang `/admin/notifications` thay mục thử nghiệm STT trên menu.\n- Admin tìm học viên theo tên/email, chọn tối đa 100 người, nhập tiêu đề, nội dung và đường dẫn nội bộ tùy chọn.\n- `POST /api/admin/notifications` kiểm tra role teacher, tạo notification trong app và gửi FCM đến các thiết bị đã đăng ký.",
       "metadata": {
         "format": "markdown",

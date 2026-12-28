@@ -1,12 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { CornerDownLeft, EyeOff, Grip, Minus, RotateCcw, Send, Trash2, Volume2, X } from "lucide-react";
+import { CornerDownLeft, EyeOff, Grip, Minus, RotateCcw, Send, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { apiPath, appPath } from "@/lib/app-url";
-import { DEFAULT_CHATBOT_IMAGE, DEFAULT_CHATBOT_PLAYBACK_RATE, type ChatbotConfig } from "@/lib/chatbot-config";
-import { configureChatbotAudio } from "@/lib/chatbot-audio";
-import { ChatbotSpeedSelect } from "@/components/ChatbotSpeedSelect";
+import { DEFAULT_CHATBOT_IMAGE, type ChatbotConfig } from "@/lib/chatbot-config";
 
 type Source = { title: string; source: string; chunkId: string; section: string };
 type Message = { id: string; role: "user" | "assistant"; content: string; sources?: Source[] };
@@ -39,10 +37,6 @@ export default function AIChatWidget() {
   const [hidden, setHidden] = useState(false);
   const [config, setConfig] = useState<ChatbotConfig | null>(null);
   const [greetingVisible, setGreetingVisible] = useState(true);
-  const [audioError, setAudioError] = useState("");
-  const greetingAudioRef = useRef<HTMLAudioElement | null>(null);
-  const [playbackRate, setPlaybackRate] = useState(DEFAULT_CHATBOT_PLAYBACK_RATE);
-  const playbackRateRef = useRef(DEFAULT_CHATBOT_PLAYBACK_RATE);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [notification, setNotification] = useState<NotificationItem | null>(null);
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
@@ -92,45 +86,8 @@ export default function AIChatWidget() {
     return () => { cancelled = true; window.removeEventListener("funchinese:chatbot-settings-changed", load); };
   }, []);
   useEffect(() => {
-    if (!config?.audioUrl || hidden || !greetingVisible) return;
-    const audio = new Audio(config.audioUrl);
-    greetingAudioRef.current = audio;
-    const applyRate = () => configureChatbotAudio(audio, playbackRateRef.current);
-    applyRate();
-    audio.addEventListener("loadedmetadata", applyRate);
-    let disposed = false;
-    let started = false;
-    let attempting = false;
-    const play = async () => {
-      if (disposed || started || attempting) return;
-      attempting = true;
-      try {
-        applyRate();
-        await audio.play();
-        if (disposed) audio.pause();
-        else { started = true; setAudioError(""); }
-      } catch (err) {
-        if (!disposed && err instanceof DOMException && err.name !== "NotAllowedError" && err.name !== "AbortError") {
-          setAudioError("Không phát được câu chào. Bấm nghe lại để thử.");
-        }
-      } finally { attempting = false; }
-    };
-    void play();
-    // Autoplay can be blocked until a trusted pointer/keyboard interaction.
-    const retry = () => { void play(); };
-    window.addEventListener("pointerdown", retry);
-    window.addEventListener("keydown", retry);
-    return () => {
-      disposed = true; audio.pause();
-      audio.removeEventListener("loadedmetadata", applyRate);
-      if (greetingAudioRef.current === audio) greetingAudioRef.current = null;
-      window.removeEventListener("pointerdown", retry);
-      window.removeEventListener("keydown", retry);
-    };
-  }, [config, hidden, greetingVisible]);
-  useEffect(() => {
     let cancelled = false;
-    void fetch("/api/student/notifications", { cache: "no-store" })
+    void fetch(apiPath("/api/student/notifications"), { cache: "no-store" })
       .then((response) => response.ok ? response.json() : null)
       .then((payload) => {
         if (!cancelled && payload?.notifications?.[0]) setNotification(payload.notifications[0]);
@@ -157,7 +114,7 @@ export default function AIChatWidget() {
     setSending(true);
     try {
       const history = historyBase.filter((item) => item.id !== "welcome").slice(-8).map(({ role, content }) => ({ role, content }));
-      const response = await fetch("/api/ai/chat", {
+      const response = await fetch(apiPath("/api/ai/chat"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message, conversationId, history }),
@@ -190,9 +147,11 @@ export default function AIChatWidget() {
     if (!notification) return;
     const current = notification;
     setNotification(null);
-    await fetch(`/api/student/notifications/${current.id}/read`, { method: "PATCH" }).catch(() => undefined);
+    await fetch(apiPath(`/api/student/notifications/${current.id}/read`), { method: "PATCH" }).catch(() => undefined);
     window.dispatchEvent(new Event("funchinese:notifications-changed"));
-    if (current.link?.startsWith("/")) window.location.href = current.link;
+    if (current.link?.startsWith("/") && !current.link.startsWith("//")) {
+      window.location.href = appPath(current.link);
+    }
   };
 
   function startDrag(event: React.PointerEvent<HTMLDivElement>) {
@@ -241,7 +200,7 @@ export default function AIChatWidget() {
   const bubbleLeft = Math.min(Math.max(12, launcherLeft + 88 - bubbleWidth), viewport.width - bubbleWidth - 12);
   const bubbleBelow = position !== null && launcherTop < (viewport.height - 112) / 2;
   const bubbleSpace = bubbleBelow ? viewport.height - launcherTop - 136 : launcherTop - 24;
-  const greetingTextMaxHeight = Math.max(40, Math.min(viewport.height * 0.3, bubbleSpace - 112));
+  const greetingTextMaxHeight = Math.max(40, Math.min(viewport.height * 0.3, bubbleSpace - 64));
   const bubbleStyle: React.CSSProperties | undefined = viewport.width ? {
     position: "fixed", left: bubbleLeft, right: "auto", width: bubbleWidth,
     ...(bubbleBelow ? { top: launcherTop + 124, bottom: "auto" } : { bottom: viewport.height - launcherTop + 12, top: "auto" }),
@@ -342,19 +301,7 @@ export default function AIChatWidget() {
         <div className={bubbleClassName} style={bubbleStyle} aria-label="Câu chào FunChinese AI" aria-live="polite">
           <button type="button" aria-label="Đóng câu chào" onClick={() => setGreetingVisible(false)} className="absolute right-2 top-2 rounded-full p-1 text-on-surface-variant hover:bg-surface-container"><X className="h-4 w-4" /></button>
           <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-primary">FunChinese chào bạn</p>
-          <p lang="zh-CN" style={{ maxHeight: greetingTextMaxHeight }} className="overflow-y-auto whitespace-pre-wrap break-words pr-5 text-base leading-7 text-on-surface">{config.slogan}</p>
-          {config.audioUrl && <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant/15 pt-3"><button type="button" onClick={() => {
-            const audio = greetingAudioRef.current;
-            if (!audio) return;
-            configureChatbotAudio(audio, playbackRateRef.current);
-            audio.currentTime = 0;
-            void audio.play().then(() => setAudioError("")).catch(() => setAudioError("Không phát được câu chào. Vui lòng tải lại trang."));
-          }} className="inline-flex items-center gap-1.5 py-1.5 text-xs font-bold text-primary"><Volume2 className="h-4 w-4" /> Nghe lại</button>
-          <ChatbotSpeedSelect value={playbackRate} onChange={(rate) => {
-            setPlaybackRate(rate); playbackRateRef.current = rate;
-            if (greetingAudioRef.current) configureChatbotAudio(greetingAudioRef.current, rate);
-          }} /></div>}
-          {audioError && <p role="status" className="mt-2 text-xs text-error">{audioError}</p>}
+          <p lang={/\p{Script=Han}/u.test(config.slogan) ? "zh-CN" : "vi"} style={{ maxHeight: greetingTextMaxHeight }} className="overflow-y-auto whitespace-pre-wrap break-words pr-5 text-base leading-7 text-on-surface">{config.slogan}</p>
           <span style={arrowStyle} className={`absolute h-4 w-4 rotate-45 border-outline-variant/20 bg-surface-container-lowest ${bubbleBelow ? "-top-2 border-l border-t" : "-bottom-2 border-b border-r"}`} />
         </div>
       )}

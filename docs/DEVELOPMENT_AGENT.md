@@ -196,4 +196,7 @@ Then continue from the last concrete checkpoint. If the user requested a 5-hour 
 - Assignments/grading: `docs/features/assignments.md`
 - Gamification/XP: `docs/features/gamification.md`
 - TTS/audio: `docs/features/tts.md`
+- AI speaking practice: `docs/features/speaking-practice.md`
+- Translation & event-based writing: `docs/features/translation-practice.md`
+- Public B2C learning: `docs/features/public-learning.md`
 - Admin theme: `docs/features/admin-theme.md`

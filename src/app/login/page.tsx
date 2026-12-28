@@ -1,27 +1,47 @@
 "use client";
 
-import { signIn } from "next-auth/react";
+import { SessionProvider, signIn } from "next-auth/react";
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+import { appPath, stripAppBasePath } from "@/lib/app-url";
+import { AUTH_BASE_PATH } from "@/lib/auth-runtime";
 
 const FILL = { fontVariationSettings: "'FILL' 1" };
 
-export default function LoginPage() {
+function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [sessionMessage, setSessionMessage] = useState("");
+
+  useEffect(() => {
+    const reason = new URLSearchParams(window.location.search).get("reason");
+    const message = reason === "session_expired"
+      ? "Phiên đăng nhập đã hết hạn. Bạn đăng nhập lại để tiếp tục nhé."
+      : reason === "session_expiring"
+        ? "Hãy đăng nhập lại để làm mới phiên và tránh gián đoạn."
+        : "";
+    const timeout = window.setTimeout(() => setSessionMessage(message), 0);
+    return () => window.clearTimeout(timeout);
+  }, []);
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setLoading(true);
     setError("");
 
+    const params = new URLSearchParams(window.location.search);
+    const requestedReturnTo = params.get("returnTo");
+    const callbackUrl = requestedReturnTo?.startsWith("/") && !requestedReturnTo.startsWith("//")
+      ? stripAppBasePath(requestedReturnTo)
+      : "/";
+
     const result = await signIn("credentials", {
       email,
       password,
       redirect: false,
-      callbackUrl: "/",
+      callbackUrl,
     });
 
     setLoading(false);
@@ -31,7 +51,10 @@ export default function LoginPage() {
       return;
     }
 
-    window.location.href = result?.url ?? "/";
+    const destination = new URL(result?.url ?? "/", window.location.origin);
+    window.location.href = destination.origin === window.location.origin
+      ? appPath(`${stripAppBasePath(destination.pathname)}${destination.search}${destination.hash}`)
+      : appPath("/");
   };
 
   return (
@@ -57,6 +80,11 @@ export default function LoginPage() {
           </p>
 
           <form onSubmit={handleLogin} className="space-y-4">
+            {sessionMessage && (
+              <p className="rounded-xl bg-primary/10 px-4 py-3 text-sm font-semibold text-primary">
+                {sessionMessage}
+              </p>
+            )}
             {error && (
               <p className="rounded-xl bg-error/10 px-4 py-3 text-sm font-semibold text-error">
                 {error}
@@ -140,5 +168,13 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <SessionProvider basePath={AUTH_BASE_PATH} session={null}>
+      <LoginForm />
+    </SessionProvider>
   );
 }

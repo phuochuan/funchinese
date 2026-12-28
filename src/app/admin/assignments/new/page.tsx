@@ -1,4 +1,6 @@
 "use client";
+
+import { apiPath, appResourceUrl } from "@/lib/app-url";
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 
@@ -14,7 +16,7 @@ function ImageUploadZone({ images, onChange }: { images: string[]; onChange: (ur
     const uploaded: string[] = [];
     for (const file of Array.from(files)) {
       const fd = new FormData(); fd.append("file", file); fd.append("type", "image");
-      const res  = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      const res  = await fetch(apiPath("/api/admin/upload"), { method: "POST", body: fd });
       const data = await res.json();
       if (data.url) uploaded.push(data.url);
     }
@@ -48,7 +50,7 @@ function ImageUploadZone({ images, onChange }: { images: string[]; onChange: (ur
         <div className="flex flex-wrap gap-2 mt-3">
           {images.map((url, i) => (
             <div key={i} className="relative group">
-              <img src={url} alt="" className="w-20 h-20 object-cover rounded-xl border border-outline-variant/20" />
+              <img src={appResourceUrl(url)} alt="" className="w-20 h-20 object-cover rounded-xl border border-outline-variant/20" />
               <button onClick={() => onChange(images.filter((_, j) => j !== i))}
                 className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-error rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                 <span className="material-symbols-outlined text-white" style={{ fontSize: 12 }}>close</span>
@@ -82,7 +84,7 @@ export default function AdminAssignmentCreatePage() {
   const [saveMode,    setSaveMode]    = useState<"draft" | "publish">("publish");
 
   useEffect(() => {
-    fetch("/api/admin/classes").then(r => r.json()).then(d => setClasses((d.classes ?? []).filter((cls: ClassItem) => cls.isActive)));
+    fetch(apiPath("/api/admin/classes")).then(r => r.json()).then(d => setClasses((d.classes ?? []).filter((cls: ClassItem) => cls.isActive)));
   }, []);
 
   const selectedCls = classes.find(c => c.id === selectedClass);
@@ -95,7 +97,7 @@ export default function AdminAssignmentCreatePage() {
       ? new Date(`${deadline}T${deadlineTime}`).toISOString()
       : null;
 
-    const res = await fetch("/api/admin/assignments", {
+    const res = await fetch(apiPath("/api/admin/assignments"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

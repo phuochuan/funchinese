@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath, appResourceUrl } from "@/lib/app-url";
+
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { LevelIcon } from "@/components/LevelIcon";
@@ -86,7 +88,7 @@ function AddScheduleModal({ classId, onClose, onSaved }: {
   const submit = async () => {
     setSaving(true);
     setError("");
-    const res = await fetch(`/api/admin/classes/${classId}/schedules`, {
+    const res = await fetch(apiPath(`/api/admin/classes/${classId}/schedules`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(form),
@@ -182,7 +184,7 @@ function ScheduleExceptionModal({ classId, schedule, onClose, onSaved }: {
     }
     setSaving(true);
     setError("");
-    const res = await fetch(`/api/admin/classes/${classId}/schedule-exceptions`, {
+    const res = await fetch(apiPath(`/api/admin/classes/${classId}/schedule-exceptions`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -283,7 +285,7 @@ function EditClassModal({ classData, onClose, onSaved }: {
 
   useEffect(() => {
     let cancelled = false;
-    void fetch("/api/admin/courses")
+    void fetch(apiPath("/api/admin/courses"))
       .then((res) => res.json())
       .then((data) => {
         if (!cancelled) setCourses(data.courses ?? []);
@@ -302,7 +304,7 @@ function EditClassModal({ classData, onClose, onSaved }: {
 
     setSaving(true);
     setError("");
-    const res = await fetch(`/api/admin/classes/${classData.id}`, {
+    const res = await fetch(apiPath(`/api/admin/classes/${classData.id}`), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -385,7 +387,7 @@ function AddMemberModal({ classId, onClose, onSaved }: {
   const submit = async () => {
     if (!email.trim()) { setError("Nhập email học sinh"); return; }
     setSaving(true);
-    const res  = await fetch(`/api/admin/classes/${classId}/members`, {
+    const res  = await fetch(apiPath(`/api/admin/classes/${classId}/members`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email }),
@@ -460,7 +462,7 @@ function RemoveMemberModal({ member, removing, error, onClose, onConfirm }: {
           <div className="flex items-center gap-3 p-3 bg-surface-container rounded-xl">
             <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center flex-shrink-0 text-on-primary text-sm font-bold overflow-hidden">
               {member.image
-                ? <img src={member.image} alt="" className="w-full h-full object-cover" />
+                ? <img src={appResourceUrl(member.image)} alt="" className="w-full h-full object-cover" />
                 : member.name.split(" ").pop()?.[0]?.toUpperCase() ?? "?"}
             </div>
             <div className="min-w-0">
@@ -521,7 +523,7 @@ export default function ClassDetailPage({ params }: { params: Promise<{ classId:
 
   const fetchClass = useCallback(async () => {
     setLoading(true);
-    const res = await fetch(`/api/admin/classes/${classId}`);
+    const res = await fetch(apiPath(`/api/admin/classes/${classId}`));
     const data = await res.json().catch(() => ({}));
     setCls(res.ok ? data.class : null);
     setLoading(false);
@@ -533,7 +535,7 @@ export default function ClassDetailPage({ params }: { params: Promise<{ classId:
 
   const fetchTimeline = useCallback(async () => {
     setTimelineLoading(true);
-    const res = await fetch(`/api/admin/classes/${classId}/lessons`);
+    const res = await fetch(apiPath(`/api/admin/classes/${classId}/lessons`));
     const data = await res.json().catch(() => ({}));
     setTimeline(res.ok ? data.chapters ?? [] : []);
     setTimelineLoading(false);
@@ -546,8 +548,8 @@ export default function ClassDetailPage({ params }: { params: Promise<{ classId:
   const fetchSupplementary = useCallback(async () => {
     setSupplementaryLoading(true);
     const [linkedRes, optionsRes] = await Promise.all([
-      fetch(`/api/admin/classes/${classId}/supplementary-courses`),
-      fetch("/api/admin/courses"),
+      fetch(apiPath(`/api/admin/classes/${classId}/supplementary-courses`)),
+      fetch(apiPath("/api/admin/courses")),
     ]);
     const [linked, options] = await Promise.all([
       linkedRes.json().catch(() => ({})),
@@ -565,7 +567,7 @@ export default function ClassDetailPage({ params }: { params: Promise<{ classId:
   const openSupplementaryCourse = async (courseId: string) => {
     setSelectedSupplementaryId(courseId);
     setSupplementaryLoading(true);
-    const res = await fetch(`/api/admin/classes/${classId}/lessons?courseId=${encodeURIComponent(courseId)}`);
+    const res = await fetch(apiPath(`/api/admin/classes/${classId}/lessons?courseId=${encodeURIComponent(courseId)}`));
     const data = await res.json().catch(() => ({}));
     setSupplementaryTimeline(res.ok ? data.chapters ?? [] : []);
     setSupplementaryLoading(false);
@@ -574,7 +576,7 @@ export default function ClassDetailPage({ params }: { params: Promise<{ classId:
   const addSupplementaryCourse = async () => {
     if (!supplementaryCourseId) return;
     setSavingSupplementary(true);
-    const res = await fetch(`/api/admin/classes/${classId}/supplementary-courses`, {
+    const res = await fetch(apiPath(`/api/admin/classes/${classId}/supplementary-courses`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ courseId: supplementaryCourseId }),
@@ -588,7 +590,7 @@ export default function ClassDetailPage({ params }: { params: Promise<{ classId:
 
   const removeSupplementaryCourse = async (course: SupplementaryCourse) => {
     if (!confirm(`Gỡ khoá học “${course.title}”? Tiến độ đã dạy của khoá này trong lớp sẽ bị xoá.`)) return;
-    const res = await fetch(`/api/admin/classes/${classId}/supplementary-courses`, {
+    const res = await fetch(apiPath(`/api/admin/classes/${classId}/supplementary-courses`), {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ courseId: course.id }),
@@ -605,7 +607,7 @@ export default function ClassDetailPage({ params }: { params: Promise<{ classId:
   const toggleLesson = async (lessonId: string, currentCompleted: boolean) => {
     setToggling(lessonId);
     try {
-      const res = await fetch(`/api/admin/classes/${classId}/lessons`, {
+      const res = await fetch(apiPath(`/api/admin/classes/${classId}/lessons`), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ lessonId, completed: !currentCompleted }),
@@ -632,7 +634,7 @@ export default function ClassDetailPage({ params }: { params: Promise<{ classId:
 
   const deleteSchedule = async (scheduleId: string) => {
     if (!confirm("Xoá lịch học này?")) return;
-    const res = await fetch(`/api/admin/classes/${classId}/schedules/${scheduleId}`, { method: "DELETE" });
+    const res = await fetch(apiPath(`/api/admin/classes/${classId}/schedules/${scheduleId}`), { method: "DELETE" });
     if (!res.ok) {
       alert("Không xoá được lịch học");
       return;
@@ -642,7 +644,7 @@ export default function ClassDetailPage({ params }: { params: Promise<{ classId:
 
   const deleteScheduleException = async (sessionId: string) => {
     if (!confirm("Xoá thông báo nghỉ và ngày học bù liên quan?")) return;
-    const res = await fetch(`/api/admin/classes/${classId}/schedule-exceptions/${sessionId}`, {
+    const res = await fetch(apiPath(`/api/admin/classes/${classId}/schedule-exceptions/${sessionId}`), {
       method: "DELETE",
     });
     if (!res.ok) {
@@ -659,7 +661,7 @@ export default function ClassDetailPage({ params }: { params: Promise<{ classId:
     setRemovingMember(true);
     setRemoveMemberError("");
     try {
-      const res = await fetch(`/api/admin/classes/${classId}/members`, {
+      const res = await fetch(apiPath(`/api/admin/classes/${classId}/members`), {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId: memberToRemove.id }),
@@ -696,7 +698,7 @@ export default function ClassDetailPage({ params }: { params: Promise<{ classId:
     if (!confirm(`Đóng lớp "${cls.name}"? Điểm leaderboard lớp sẽ được chốt tại thời điểm này.`)) return;
 
     setDeleting(true);
-    const res = await fetch(`/api/admin/classes/${classId}/close`, { method: "POST" });
+    const res = await fetch(apiPath(`/api/admin/classes/${classId}/close`), { method: "POST" });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       alert(data.error ?? "Không đóng được lớp học");
@@ -1030,7 +1032,7 @@ export default function ClassDetailPage({ params }: { params: Promise<{ classId:
                       className="flex items-center gap-3 p-3 rounded-xl hover:bg-surface-container transition-colors group">
                       <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center flex-shrink-0 text-on-primary text-sm font-bold overflow-hidden">
                         {m.image
-                          ? <img src={m.image} alt="" className="w-full h-full object-cover" />
+                          ? <img src={appResourceUrl(m.image)} alt="" className="w-full h-full object-cover" />
                           : m.name.split(" ").pop()?.[0]?.toUpperCase() ?? "?"}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -1098,7 +1100,7 @@ export default function ClassDetailPage({ params }: { params: Promise<{ classId:
                       </div>
                       <div className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center overflow-hidden text-sm font-bold">
                         {entry.image
-                          ? <img src={entry.image} alt="" className="w-full h-full object-cover" />
+                          ? <img src={appResourceUrl(entry.image)} alt="" className="w-full h-full object-cover" />
                           : entry.name.split(" ").pop()?.[0]?.toUpperCase() ?? "?"}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -1417,7 +1419,7 @@ export default function ClassDetailPage({ params }: { params: Promise<{ classId:
                   <div key={m.id} className="flex items-center gap-3 py-1.5">
                     <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0 text-on-primary text-xs font-bold overflow-hidden">
                       {m.image
-                        ? <img src={m.image} alt="" className="w-full h-full object-cover" />
+                        ? <img src={appResourceUrl(m.image)} alt="" className="w-full h-full object-cover" />
                         : m.name.split(" ").pop()?.[0]?.toUpperCase() ?? "?"}
                     </div>
                     <div className="flex-1 min-w-0">

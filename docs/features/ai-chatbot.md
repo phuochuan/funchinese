@@ -69,9 +69,9 @@ the hidden state is deliberately not persisted, so a later full visit shows the 
 Teachers can configure **Cài đặt → Chatbox · Ảnh và câu chào** at `/admin/settings`:
 
 - Upload a PNG, JPEG, WebP, or GIF mascot (up to 5 MB), or restore the default panda.
-- Enter a Chinese slogan (1–300 characters), preview the same portrait frame and greeting shown to students, and listen at the selected speed.
+- Enter a Vietnamese or Chinese slogan (1–300 characters) and preview the same portrait frame and greeting shown to students. Chinese slogans also support audio preview at the selected speed.
 - The full mascot image fits inside an 88×112 px portrait frame without cropping or stretching. The greeting stays inside the viewport while dragging or resizing.
-- Saving creates/reuses Azure Chinese TTS audio before updating settings. TTS failure leaves the current settings unchanged.
+- Saving a Chinese slogan creates/reuses Azure Chinese TTS audio before updating settings. TTS failure leaves the current settings unchanged. Vietnamese slogans save without TTS and clear the previous greeting audio reference.
 
 `AppSetting.chatbotImageKey`, `chatbotSlogan`, and `chatbotAudioKey` store shared settings.
 Apply migration `20261127120000_add_chatbot_settings` and run `npx prisma generate` before deploying.
@@ -82,14 +82,11 @@ requires the teacher role and multipart fields `slogan`, optional `image`, and o
 Omitting `image` preserves the existing mascot; reset restores the bundled panda. Existing objects are not deleted.
 
 On each fresh widget mount (full visit/reload in the existing student and teacher areas), the greeting
-appears in a speech bubble and attempts playback at **0.85×** by default (slower than normal speech).
-Both admin preview and student playback use the same speed helper, setting `defaultPlaybackRate`,
-`playbackRate`, and pitch preservation. Students can choose 0.7×, 0.85×, 1×, or 1.3× directly in the greeting.
-Changing speed updates the current audio without replaying the greeting. Replay and metadata loading retain the selected speed.
-If autoplay is blocked, playback retries after a pointer/keyboard interaction; a replay button is also available.
-Closing the greeting or hiding the mascot stops its audio. Client navigation within a mounted layout does
+appears as text only in a speech bubble. The widget does not create an audio player, play greeting audio,
+or show listening and playback-speed controls. Admin audio preview remains available in settings.
+Client navigation within a mounted layout does
 not repeat the greeting. Closing the greeting reveals the existing unread-notification bubble.
-The default Chinese slogan also uses cached Azure TTS when no custom greeting has been saved.
+The default slogan is Vietnamese and does not generate audio.
 
 Focused API checks: `node scripts/test-chatbot-settings.cjs`.
 

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import HanziWriter from "hanzi-writer";
 import { ArrowRight, PencilOff, Play, RotateCcw, X } from "lucide-react";
 import { VocabularyAudioButton } from "@/components/VocabularyAudioButton";
+import { appPath } from "@/lib/app-url";
 
 interface HanziWritingPracticeProps {
   open: boolean;
@@ -15,6 +16,8 @@ interface HanziWritingPracticeProps {
     meaningVi: string;
     audioUrl: string | null;
   };
+  hanziDataEndpoint?: string;
+  audioEndpoint?: string;
 }
 
 type CharacterResult = { mistakes: number; completed: boolean };
@@ -25,7 +28,13 @@ export function getPracticeCharacters(text: string): string[] {
   return Array.from(text).filter((character) => HAN_CHARACTER.test(character));
 }
 
-export function HanziWritingPractice({ open, onClose, vocabulary }: HanziWritingPracticeProps) {
+export function HanziWritingPractice({
+  open,
+  onClose,
+  vocabulary,
+  hanziDataEndpoint = "/api/hanzi",
+  audioEndpoint,
+}: HanziWritingPracticeProps) {
   const targetRef = useRef<HTMLDivElement>(null);
   const writerRef = useRef<HanziWriter | null>(null);
   const [characterIndex, setCharacterIndex] = useState(0);
@@ -89,7 +98,7 @@ export function HanziWritingPractice({ open, onClose, vocabulary }: HanziWriting
       drawingWidth: 7,
       strokeWidth: 5,
       charDataLoader: async (requestedCharacter) => {
-        const response = await fetch(`/api/hanzi/${encodeURIComponent(requestedCharacter)}`);
+        const response = await fetch(appPath(`${hanziDataEndpoint}/${encodeURIComponent(requestedCharacter)}`));
         if (!response.ok) throw new Error("Không tải được dữ liệu nét chữ");
         return response.json();
       },
@@ -110,7 +119,7 @@ export function HanziWritingPractice({ open, onClose, vocabulary }: HanziWriting
       writer.cancelQuiz();
       writerRef.current = null;
     };
-  }, [character, characterIndex, loadKey, open, practiceRun, startQuiz]);
+  }, [character, characterIndex, hanziDataEndpoint, loadKey, open, practiceRun, startQuiz]);
 
   const handleClose = useCallback(() => {
     writerRef.current?.cancelQuiz();
@@ -223,7 +232,12 @@ export function HanziWritingPractice({ open, onClose, vocabulary }: HanziWriting
                   </div>
                   <p className="text-sm text-on-surface-variant">{vocabulary.meaningVi}</p>
                 </div>
-                <VocabularyAudioButton vocabularyId={vocabulary.id} initialAudioUrl={vocabulary.audioUrl} label="Nghe" />
+                <VocabularyAudioButton
+                  vocabularyId={vocabulary.id}
+                  initialAudioUrl={vocabulary.audioUrl}
+                  label="Nghe"
+                  audioEndpoint={audioEndpoint}
+                />
               </div>
 
               <div className="mb-3 flex items-center justify-between text-xs font-semibold text-on-surface-variant">

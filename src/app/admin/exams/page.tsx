@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath } from "@/lib/app-url";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -27,7 +29,7 @@ export default function AdminExamsPage() {
     if (!window.confirm(`Xóa vĩnh viễn đề “${exam.name}” cùng toàn bộ revision, bài làm và file liên quan?`)) return;
     setDeletingId(exam.id); setError("");
     try {
-      const response = await fetch(`/api/admin/exams/${exam.id}`, { method: "DELETE" });
+      const response = await fetch(apiPath(`/api/admin/exams/${exam.id}`), { method: "DELETE" });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Không thể xóa đề");
       setExams((current) => current.filter((item) => item.id !== exam.id));
@@ -39,7 +41,7 @@ export default function AdminExamsPage() {
   }
 
   useEffect(() => {
-    fetch("/api/admin/exams", { cache: "no-store" })
+    fetch(apiPath("/api/admin/exams"), { cache: "no-store" })
       .then(async (response) => {
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || "Không thể tải danh sách đề");

@@ -4,6 +4,7 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 import { DarkModeProvider } from "@/hooks/useDarkMode";
 import { getDarkModeScript } from "@/hooks/darkModeScript";
+import { appPath } from "@/lib/app-url";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -19,9 +20,9 @@ export const metadata: Metadata = {
     "Nền tảng học tiếng Trung hiện đại nhất dành riêng cho người Việt. Tận dụng ưu thế Hán Việt để làm chủ 5000+ từ vựng.",
   keywords: ["học tiếng Trung", "HSK", "Hán Việt", "tiếng Trung cho người Việt"],
   icons: {
-    icon:    [{ url: "/favicon.ico",  sizes: "any"  }],
-    apple:   [{ url: "/favicon-192x192.png"           }],
-    other:   [{ url: "/favicon-512x512.png", sizes: "512x512" }],
+    icon:    [{ url: appPath("/favicon.ico"),  sizes: "any"  }],
+    apple:   [{ url: appPath("/favicon-192x192.png")           }],
+    other:   [{ url: appPath("/favicon-512x512.png"), sizes: "512x512" }],
   },
   appleWebApp: {
     capable: true,

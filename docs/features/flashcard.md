@@ -109,6 +109,7 @@ Response: {
 ## Student UI
 
 ### Library Page (`/home/student/flashcard`)
+- Dropdown multi-select tập từ vựng dùng chung với Quiz: mặc định `Tổng hợp`; có thể chọn một hoặc nhiều HSK đã mở. Lựa chọn lọc toàn bộ thống kê và phiên học, đồng thời được lưu trên trình duyệt.
 - Daily task card (số từ cần ôn hôm nay)
 - Memory bar chart 6 levels
 - HSK breakdown (mỗi cấp bao nhiêu từ đã học/tổng)
@@ -119,7 +120,7 @@ Response: {
 - Hiển thị ảnh minh hoạ đầu tiên ở mặt trước khi từ vựng có `imageUrls`
 - Chữ Hán trên mặt trước dùng cỡ `text-3xl`; pinyin mặc định ẩn và có nút để người học hiện/ẩn theo nhu cầu
 - Badge cho biết item là từ, cụm từ, câu hay ngữ pháp; câu/ngữ pháp dài tự xuống dòng thay vì bị cắt
-- 4 nút đánh giá: Sai (←) / Khó / Đúng / Dễ (→)
+- 4 nút đánh giá: Sai (←) / Khó / Đúng / Dễ (→); Sai và Khó đưa thẻ về cuối queue để làm lại trong cùng phiên
 - Progress bar theo số từ unique đã hoàn tất trong session
 - Kết quả:
   - accuracy theo lần trả lời đầu tiên

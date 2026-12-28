@@ -22,16 +22,16 @@ Làm flashcard phản ánh chất lượng ghi nhớ thật, thay vì chỉ đo 
 ## Session Rules
 
 - Session total = số từ unique trong queue ban đầu sau khi đã filter theo `tier`
-- Nếu user bấm `again`:
+- Nếu user bấm `again` hoặc `hard`:
   - từ bị đẩy về cuối queue
   - result phải ghi nhận đây là một từ yếu trong phiên
-- Nếu user bấm `hard`, `good`, hoặc `easy`:
+- Nếu user bấm `good` hoặc `easy`:
   - từ được hoàn tất cho phiên hiện tại
 
 ## Result Rules
 
 - `accuracy` = số từ đúng ngay lần đầu / session total
-- `retriedCount` = số từ từng bị `again` ít nhất một lần
+- `retriedCount` = số từ từng bị `again` hoặc `hard` ít nhất một lần
 - wrong words list chỉ chứa từ unique, không duplicate
 - XP:
   - `5 XP` cho mỗi từ hoàn tất

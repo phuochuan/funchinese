@@ -81,8 +81,8 @@ export function toVocabularyImportJobEvent(job: VocabularyImportJobRecord): Voca
 }
 
 export async function claimNextVocabularyImportJob(): Promise<VocabularyImportJobRecord | null> {
-  return prisma.$transaction(async (tx) => {
-    const rows = await tx.$queryRaw<Array<{ id: string }>>`
+  const rows = await prisma.$queryRaw<VocabularyImportJobRecord[]>`
+    WITH candidate AS (
       SELECT "id"
       FROM "vocabulary_import_jobs"
       WHERE "status" = 'QUEUED'::"VocabularyImportJobStatus"
@@ -90,19 +90,34 @@ export async function claimNextVocabularyImportJob(): Promise<VocabularyImportJo
       ORDER BY "createdAt" ASC
       FOR UPDATE SKIP LOCKED
       LIMIT 1
-    `;
-    const id = rows[0]?.id;
-    if (!id) return null;
-    const claimed = await tx.$queryRaw<VocabularyImportJobRecord[]>`
-      UPDATE "vocabulary_import_jobs"
+    )
+      UPDATE "vocabulary_import_jobs" AS job
       SET "status" = 'PROCESSING'::"VocabularyImportJobStatus",
           "stage" = 'parsing_pdf', "progress" = 5, "startedAt" = NOW(),
           "error" = NULL, "updatedAt" = NOW()
-      WHERE "id" = ${id}
-      RETURNING *
-    `;
-    return claimed[0] ?? null;
-  });
+      FROM candidate
+      WHERE job."id" = candidate."id"
+      RETURNING job.*
+  `;
+  return rows[0] ?? null;
+}
+
+export async function touchVocabularyImportJob(id: string) {
+  await prisma.$executeRaw`
+    UPDATE "vocabulary_import_jobs" SET "updatedAt" = NOW()
+    WHERE "id" = ${id} AND "status" = 'PROCESSING'::"VocabularyImportJobStatus"
+  `;
+}
+
+export async function failInterruptedVocabularyImportJobs(): Promise<number> {
+  return prisma.$executeRaw`
+    UPDATE "vocabulary_import_jobs"
+    SET "status" = 'FAILED'::"VocabularyImportJobStatus", "stage" = 'failed',
+        "error" = 'Xử lý PDF bị gián đoạn. Vui lòng chọn lại file để thử lại.',
+        "completedAt" = NOW(), "updatedAt" = NOW()
+    WHERE "status" = 'PROCESSING'::"VocabularyImportJobStatus"
+      AND "updatedAt" < NOW() - INTERVAL '3 minutes'
+  `;
 }
 
 export async function updateVocabularyImportJob(

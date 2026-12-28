@@ -4,6 +4,7 @@ import { VocabularyImportValidationError } from "@/lib/vocabulary-import/errors"
 import { createVocabularyImportJob } from "@/lib/vocabulary-import/job-service";
 import { getLessonForVocabularyImport } from "@/lib/vocabulary-import/vocabulary-import-service";
 import { validatePdfBuffer, validatePdfUpload } from "@/lib/vocabulary-import/validation";
+import { MAX_VOCABULARY_PDF_SIZE_BYTES } from "@/lib/vocabulary-import/types";
 
 export const runtime = "nodejs";
 
@@ -18,8 +19,18 @@ export async function POST(
   const lesson = await getLessonForVocabularyImport(lessonId);
   if (!lesson) return NextResponse.json({ error: "Lesson không tồn tại" }, { status: 404 });
 
+  // Allow multipart headers in addition to the 20 MB file limit.
+  if (Number(req.headers.get("content-length")) > MAX_VOCABULARY_PDF_SIZE_BYTES + 1024 * 1024) {
+    return NextResponse.json({ error: "File PDF quá lớn. Giới hạn: 20 MB" }, { status: 413 });
+  }
+  let formData: FormData;
   try {
-    const formData = await req.formData();
+    formData = await req.formData();
+  } catch {
+    return NextResponse.json({ error: "Không đọc được file tải lên. Vui lòng chọn lại PDF tối đa 20 MB và thử lại." }, { status: 400 });
+  }
+
+  try {
     const file = formData.get("file");
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "Thiếu file PDF" }, { status: 400 });

@@ -84,7 +84,7 @@ export function ChatbotSettings() {
   return (
     <section className="rounded-2xl border border-outline-variant/10 bg-surface-container-lowest p-6 text-on-surface">
       <h2 className="font-bold">Chatbox · Ảnh và câu chào</h2>
-      <p className="mt-1 text-sm text-on-surface-variant">Hiện câu chào mỗi lần người dùng truy cập. Giọng tiếng Trung đọc chậm mặc định 0.85×; học sinh có thể tự chọn tốc độ.</p>
+      <p className="mt-1 text-sm text-on-surface-variant">Hiện câu chào dạng chữ mỗi lần người dùng truy cập. Chatbox không phát âm thanh.</p>
       {loading ? <p className="mt-4">Đang tải...</p> : (
         <form onSubmit={save} className="mt-5 space-y-4">
           <fieldset disabled={busy || !config} className="space-y-4 disabled:opacity-60">
@@ -92,7 +92,7 @@ export function ChatbotSettings() {
               <p className="text-xs font-semibold text-on-surface-variant">Xem trước trên trang học sinh</p>
               <div className="ml-auto mt-4 w-full max-w-xs rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-4 shadow-sm">
                 <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-primary">FunChinese chào bạn</p>
-                <p lang="zh-CN" className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-base leading-7">{slogan}</p>
+                <p lang={/\p{Script=Han}/u.test(slogan) ? "zh-CN" : "vi"} className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-base leading-7">{slogan}</p>
               </div>
               <div className="ml-auto mt-3 flex h-28 w-[88px] items-center justify-center overflow-hidden rounded-2xl border border-outline-variant/20 bg-white p-1 shadow-sm">
                 <Image src={imageUrl} unoptimized width={80} height={104} alt="Ảnh chatbox xem trước" className="h-full w-full object-contain" />
@@ -112,13 +112,15 @@ export function ChatbotSettings() {
             <button type="button" className="text-sm font-semibold text-primary" onClick={() => {
               setImage(null); setResetImage(true); setNotice(""); if (fileRef.current) fileRef.current.value = "";
             }}>Dùng lại gấu trúc mặc định</button>
-            <label className="block text-sm font-semibold">Slogan tiếng Trung
+            <label className="block text-sm font-semibold">Slogan / câu chào
               <textarea required maxLength={300} rows={3} value={slogan} onChange={(event) => { setSlogan(event.target.value); setNotice(""); }} className="mt-2 block w-full rounded-xl border border-outline-variant/30 bg-surface p-3 font-normal" />
             </label>
-            <p className="text-xs text-on-surface-variant">{slogan.length}/300 ký tự. Nếu trình duyệt chặn tự phát, câu chào sẽ phát sau thao tác đầu tiên.</p>
+            <p className="text-xs text-on-surface-variant">{slogan.length}/300 ký tự. Câu chào chỉ hiển thị dạng chữ trên chatbox.</p>
             <div className="flex flex-wrap items-center gap-3">
-              <ChatbotSpeedSelect value={playbackRate} onChange={(rate) => { setPlaybackRate(rate); playbackRateRef.current = rate; if (audioRef.current) configureChatbotAudio(audioRef.current, rate); }} />
-              <button type="button" disabled={!slogan.trim()} onClick={() => void listen()} className="rounded-xl border border-outline-variant/30 px-4 py-2 text-sm font-bold disabled:opacity-40">Nghe thử {playbackRate}×</button>
+              {/\p{Script=Han}/u.test(slogan) && <>
+                <ChatbotSpeedSelect value={playbackRate} onChange={(rate) => { setPlaybackRate(rate); playbackRateRef.current = rate; if (audioRef.current) configureChatbotAudio(audioRef.current, rate); }} />
+                <button type="button" disabled={!slogan.trim()} onClick={() => void listen()} className="rounded-xl border border-outline-variant/30 px-4 py-2 text-sm font-bold disabled:opacity-40">Nghe thử {playbackRate}×</button>
+              </>}
               <button type="submit" className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-on-primary">{busy ? "Đang xử lý..." : "Lưu chatbox"}</button>
             </div>
           </fieldset>

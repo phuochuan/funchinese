@@ -220,6 +220,7 @@ else status = "SCHEDULED"
 
 ### Teacher: Class List (`/admin/classes`)
 - Card per class: name, student count, join code, linked course
+- Thanh tiến độ lấy số bài đã được giáo viên đánh dấu hoàn thành trên tổng số bài của khoá học chính; khoá bổ sung không được cộng vào tỷ lệ này
 - Filter trạng thái: đang hoạt động / đã đóng / tất cả; mặc định chỉ hiện lớp đang hoạt động
 - Create new class button
 - Toggle publish/unpublish

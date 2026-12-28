@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath, appResourceUrl } from "@/lib/app-url";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -78,7 +80,7 @@ export default function ExamReviewPage() {
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback(async () => {
-    const response = await fetch(`/api/admin/exams/${examId}?includeImages=1`, { cache: "no-store" });
+    const response = await fetch(apiPath(`/api/admin/exams/${examId}?includeImages=1`), { cache: "no-store" });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || "Không thể tải draft");
     setData(payload);
@@ -184,7 +186,7 @@ export default function ExamReviewPage() {
       const body = new FormData();
       body.set("file", file);
       body.set("revisionId", data.revision.id);
-      const response = await fetch(`/api/admin/exams/${examId}/assets/images`, { method: "POST", body });
+      const response = await fetch(apiPath(`/api/admin/exams/${examId}/assets/images`), { method: "POST", body });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Không thể tải ảnh lên");
       const image = payload.image as ExtractedImage;
@@ -210,7 +212,7 @@ export default function ExamReviewPage() {
     }
     setBusy(true); setError(""); setMessage("");
     try {
-      const response = await fetch(`/api/admin/exams/${examId}/questions/${selected.id}`, {
+      const response = await fetch(apiPath(`/api/admin/exams/${examId}/questions/${selected.id}`), {
         method: "PATCH", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           number: Number(form.number),
@@ -238,7 +240,7 @@ export default function ExamReviewPage() {
     if (!await save()) return;
     setBusy(true);
     try {
-      const response = await fetch(`/api/admin/exams/${examId}/questions/${selected.id}/verify`, { method: "POST" });
+      const response = await fetch(apiPath(`/api/admin/exams/${examId}/questions/${selected.id}/verify`), { method: "POST" });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Không thể verify");
       setMessage("Câu hỏi đã được verify."); await load();
@@ -271,7 +273,7 @@ export default function ExamReviewPage() {
               </div>
               <audio
                 ref={audioRef}
-                src={data.sourceAudioUrl}
+                src={appResourceUrl(data.sourceAudioUrl)}
                 preload="metadata"
                 onTimeUpdate={() => {
                   if (audioRef.current && boundaryIsValid && audioRef.current.currentTime >= endMs / 1000) stopPreview(true);
@@ -327,7 +329,7 @@ export default function ExamReviewPage() {
                   {data?.extractedImages.map((image) => {
                     const selectedImage = form.questionImageAssetIds.includes(image.id);
                     return <button key={image.id} type="button" onClick={() => setForm({ ...form, questionImageAssetIds: selectedImage ? form.questionImageAssetIds.filter((id) => id !== image.id) : [...form.questionImageAssetIds, image.id] })} className={`rounded-xl border p-2 text-left ${selectedImage ? "border-primary bg-primary-container" : "border-outline-variant/30"}`}>
-                      <Image src={image.url} alt={`Ảnh PDF trang ${image.page ?? "?"}`} width={180} height={120} unoptimized className="h-24 w-full rounded-lg bg-white object-contain" />
+                      <Image src={appResourceUrl(image.url)} alt={`Ảnh PDF trang ${image.page ?? "?"}`} width={180} height={120} unoptimized className="h-24 w-full rounded-lg bg-white object-contain" />
                       <span className="mt-1 block truncate text-[11px] font-semibold">{image.page == null ? image.label ?? "Ảnh tải lên" : `Trang ${image.page} · ảnh ${(image.order ?? 0) + 1}`}</span>
                     </button>;
                   })}
@@ -354,7 +356,7 @@ export default function ExamReviewPage() {
                   </div>
                   <label className="mt-3 block text-sm font-bold">Nội dung đáp án<input value={option.text ?? ""} onChange={(e) => setForm({ ...form, options: form.options.map((item, itemIndex) => itemIndex === index ? { ...item, text: e.target.value } : item) })} className="mt-1 w-full rounded-xl border bg-surface px-3 py-2 font-normal" /></label>
                   <div className="mt-2 flex items-center gap-3">
-                    {selectedImage && <Image src={selectedImage.url} alt={`Ảnh đáp án ${option.key}`} width={96} height={72} unoptimized className="h-16 w-24 rounded-lg bg-white object-contain" />}
+                    {selectedImage && <Image src={appResourceUrl(selectedImage.url)} alt={`Ảnh đáp án ${option.key}`} width={96} height={72} unoptimized className="h-16 w-24 rounded-lg bg-white object-contain" />}
                     <label className="flex-1 text-xs font-bold">Ảnh đáp án (không bắt buộc)<select value={option.imageAssetId ?? ""} onChange={(event) => setForm({ ...form, options: form.options.map((item, itemIndex) => itemIndex === index ? { ...item, imageAssetId: event.target.value || null } : item) })} className="mt-1 w-full rounded-lg border bg-surface px-3 py-2 font-normal"><option value="">Không có ảnh</option>{data?.extractedImages.map((image) => <option key={image.id} value={image.id}>{image.page == null ? image.label ?? "Ảnh tải lên" : `Trang ${image.page} · ảnh ${(image.order ?? 0) + 1}`}</option>)}</select></label>
                   </div>
                 </div>;

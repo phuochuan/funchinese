@@ -1,5 +1,7 @@
 'use client';
 
+import { apiPath, appResourceUrl } from "@/lib/app-url";
+
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Clock, Volume2 } from 'lucide-react';
@@ -26,7 +28,7 @@ const QUESTION_TYPE_LABELS: Record<string, string> = {
 async function playQuestionAudio(question: Question) {
   if (!question.audioUrl) return;
   try {
-    await new Audio(question.audioUrl).play();
+    await new Audio(appResourceUrl(question.audioUrl)).play();
   } catch {
     alert('Chúng mình chưa thể phát âm thanh. Bạn tải lại trang rồi thử tiếp nhé.');
   }
@@ -57,7 +59,7 @@ export default function PracticeQuiz() {
   const timeByQuestionRef = useRef<Record<string, { timeMs: number }>>({});
 
   useEffect(() => {
-    fetch(`/api/practice/${sessionId}`)
+    fetch(apiPath(`/api/practice/${sessionId}`))
       .then(async res => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error ?? 'Lỗi tải bài tập');
@@ -92,7 +94,7 @@ export default function PracticeQuiz() {
     setSubmitting(true);
     recordCurrentQuestionTime();
     try {
-      const res = await fetch(`/api/practice/${sessionId}/submit`, {
+      const res = await fetch(apiPath(`/api/practice/${sessionId}/submit`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ answers: { ...selected, _meta: timeByQuestionRef.current } }),
@@ -217,7 +219,7 @@ export default function PracticeQuiz() {
             {q.questionImageUrl && (
               <div className="mb-4 sm:mb-5 flex justify-center">
                 <img
-                  src={q.questionImageUrl}
+                  src={appResourceUrl(q.questionImageUrl)}
                   alt="Hình minh họa"
                   className="max-w-full max-h-32 sm:max-h-40 md:max-h-48 rounded-xl sm:rounded-2xl object-contain"
                 />

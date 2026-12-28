@@ -1,4 +1,6 @@
 "use client";
+
+import { apiPath, appResourceUrl } from "@/lib/app-url";
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 
@@ -44,7 +46,7 @@ function Skeleton({ className = "" }: { className?: string }) {
 function VideoPlayer({ url }: { url: string }) {
   return (
     <div className="relative rounded-xl overflow-hidden bg-black aspect-video">
-      <video src={url} controls className="w-full h-full" />
+      <video src={appResourceUrl(url)} controls className="w-full h-full" />
     </div>
   );
 }
@@ -62,7 +64,7 @@ export default function AdminGradePage({ params }: { params: Promise<{ assignmen
 
   const fetchData = async () => {
     setLoading(true);
-    const res  = await fetch(`/api/admin/assignments/${assignmentId}`);
+    const res  = await fetch(apiPath(`/api/admin/assignments/${assignmentId}`));
     const data = await res.json();
     setAssignment(data.assignment);
     // Auto-select first SUBMITTED
@@ -106,7 +108,7 @@ export default function AdminGradePage({ params }: { params: Promise<{ assignmen
   const grade = async () => {
     if (!selected) return;
     setGrading(true);
-    await fetch(`/api/admin/assignments/${assignmentId}/grade/${selected.id}`, {
+    await fetch(apiPath(`/api/admin/assignments/${assignmentId}/grade/${selected.id}`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ passed, score: clampScore(score), comment, reassign }),
@@ -185,7 +187,7 @@ export default function AdminGradePage({ params }: { params: Promise<{ assignmen
                   ${selected?.id === s.id ? "bg-primary/5 border-l-2 border-primary" : "hover:bg-surface-container"}`}>
                 <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center flex-shrink-0 text-on-primary text-xs font-bold overflow-hidden">
                   {s.user.image
-                    ? <img src={s.user.image} alt="" className="w-full h-full object-cover" />
+                    ? <img src={appResourceUrl(s.user.image)} alt="" className="w-full h-full object-cover" />
                     : s.user.name.split(" ").pop()?.[0]?.toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -266,7 +268,7 @@ export default function AdminGradePage({ params }: { params: Promise<{ assignmen
                               <VideoPlayer key={i} url={url} />
                             ) : (
                               <div key={i}>
-                                <img src={url} alt="" className="w-full rounded-2xl border border-outline-variant/20 object-cover max-h-80" />
+                                <img src={appResourceUrl(url)} alt="" className="w-full rounded-2xl border border-outline-variant/20 object-cover max-h-80" />
                                 <p className="text-xs text-on-surface-variant mt-1 text-center">
                                   {url.split("/").pop()}
                                 </p>

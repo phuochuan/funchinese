@@ -130,6 +130,23 @@ serialization; otherwise Prisma would label the local value as UTC and the brows
 hours a second time.
 Revoking an active session blocks it on the user's next authenticated request.
 
+## Client session-expiry handling
+
+Authenticated student and admin layouts check `/api/auth/session-status` before mounting
+their protected screens and whenever a hidden tab becomes visible again. The endpoint uses the
+tracked `UserLoginSession.expiresAt` value as the authority and returns server time so the client
+does not depend on the device clock.
+
+- With more than five hours remaining, the application continues normally.
+- Below five hours, it shows a dismissible reminder to sign in again.
+- Below thirty minutes, it shows an urgent reminder even if the earlier reminder was dismissed.
+- At expiry, after revocation, or when a heartbeat receives `401`, the application clears the
+  Auth.js cookie and redirects to `/login`, preserving a safe same-origin return path.
+
+Only `401` represents a missing or expired authentication session. A `403` remains an
+authorization or learning-access decision (for example a locked lesson) and must not trigger
+logout. API routes bypass the page Proxy and return their own JSON auth responses.
+
 ## Student password change
 
 Students can change their password in `/home/student/settings`. The form requires the current

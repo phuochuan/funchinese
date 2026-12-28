@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath } from "@/lib/app-url";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
@@ -35,7 +37,7 @@ export default function CoursesPage() {
   const [error, setError]     = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/courses")
+    fetch(apiPath("/api/courses"))
       .then((r) => r.json())
       .then((d) => {
         if (d.error) throw new Error(d.error);

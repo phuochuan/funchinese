@@ -4,10 +4,12 @@ import {
   bucketToLevel,
   calculateMasteryPercentage,
   classifyFlashcardBucket,
+  completesFlashcardInSession,
   MAX_FLASHCARD_INTERVAL_DAYS,
   scheduleExistingFlashcard,
   scheduleNewFlashcard,
   selectFreeReviewWords,
+  shouldRepeatFlashcardInSession,
 } from "./flashcard";
 
 function run() {
@@ -58,6 +60,13 @@ function run() {
     "hard"
   );
   assert.deepEqual(hardExisting, { interval: 4, easeFactor: 2.45 });
+
+  assert.equal(shouldRepeatFlashcardInSession("again"), true);
+  assert.equal(shouldRepeatFlashcardInSession("hard"), true);
+  assert.equal(shouldRepeatFlashcardInSession("good"), false);
+  assert.equal(shouldRepeatFlashcardInSession("easy"), false);
+  assert.equal(completesFlashcardInSession("hard"), false);
+  assert.equal(completesFlashcardInSession("good"), true);
 
   const cappedExisting = scheduleExistingFlashcard(
     {

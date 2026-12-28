@@ -1,4 +1,6 @@
 "use client";
+
+import { apiPath, appResourceUrl } from "@/lib/app-url";
 import { use, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
@@ -20,7 +22,7 @@ interface Submission {
 function VideoPlayer({ url }: { url: string }) {
   return (
     <div className="relative rounded-xl overflow-hidden bg-black aspect-video">
-      <video src={url} controls className="w-full h-full" />
+      <video src={appResourceUrl(url)} controls className="w-full h-full" />
     </div>
   );
 }
@@ -49,7 +51,7 @@ export default function StudentSubmitPage({ params }: { params: Promise<{ assign
   const autoSaveRef  = useRef<NodeJS.Timeout>();
 
   const fetchData = async () => {
-    const res  = await fetch(`/api/student/assignments/${assignmentId}/submit`);
+    const res  = await fetch(apiPath(`/api/student/assignments/${assignmentId}/submit`));
     const data = await res.json();
     setAssignment(data.assignment);
     setSubmission(data.submission);
@@ -79,7 +81,7 @@ export default function StudentSubmitPage({ params }: { params: Promise<{ assign
   const uploadFile = async (file: File, type: "image" | "audio") => {
     setUploading(true);
     const fd = new FormData(); fd.append("file", file); fd.append("type", "image"); // reuse image bucket
-    const res  = await fetch("/api/admin/upload", { method: "POST", body: fd });
+    const res  = await fetch(apiPath("/api/admin/upload"), { method: "POST", body: fd });
     const data = await res.json();
     setUploading(false);
     return data.url as string | null;
@@ -97,7 +99,7 @@ export default function StudentSubmitPage({ params }: { params: Promise<{ assign
       setUploading(true);
       const fd   = new FormData();
       fd.append("file", file);
-      const res  = await fetch("/api/student/upload-video", { method: "POST", body: fd });
+      const res  = await fetch(apiPath("/api/student/upload-video"), { method: "POST", body: fd });
       const data = await res.json();
       setUploading(false);
       if (data.url) setMediaUrls(prev => [...prev, data.url]);
@@ -110,7 +112,7 @@ export default function StudentSubmitPage({ params }: { params: Promise<{ assign
       return;
     }
     setSubmitting(true);
-    const res = await fetch(`/api/student/assignments/${assignmentId}/submit`, {
+    const res = await fetch(apiPath(`/api/student/assignments/${assignmentId}/submit`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ textContent: text, mediaUrls }),
@@ -183,7 +185,7 @@ export default function StudentSubmitPage({ params }: { params: Promise<{ assign
             {assignment?.imageUrls && assignment.imageUrls.length > 0 && (
               <div className="flex-shrink-0 space-y-3">
                 {assignment.imageUrls.map((url, i) => (
-                  <img key={i} src={url} alt="" className="w-48 h-36 object-cover rounded-xl border border-outline-variant/30" />
+                  <img key={i} src={appResourceUrl(url)} alt="" className="w-48 h-36 object-cover rounded-xl border border-outline-variant/30" />
                 ))}
               </div>
             )}
@@ -233,7 +235,7 @@ export default function StudentSubmitPage({ params }: { params: Promise<{ assign
                   <div key={i} className="relative group">
                     {isVideo(url)
                       ? <VideoPlayer url={url} />
-                      : <img src={url} alt="" className="w-full h-40 object-cover rounded-xl border border-outline-variant/30" />
+                      : <img src={appResourceUrl(url)} alt="" className="w-full h-40 object-cover rounded-xl border border-outline-variant/30" />
                     }
                     <button onClick={() => setMediaUrls(prev => prev.filter((_, j) => j !== i))}
                       className="absolute top-2 right-2 w-6 h-6 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">

@@ -50,7 +50,28 @@ export async function GET(req: NextRequest) {
       _count:    { select: { members: true } },
       members:   { select: { userId: true } },
       schedules: { select: { dayOfWeek: true, startTime: true, endTime: true, isOnline: true } },
-      course:    { select: { id: true, title: true, hskLevel: true } },
+      course: {
+        select: {
+          id: true,
+          title: true,
+          hskLevel: true,
+          chapters: {
+            select: {
+              lessons: { select: { id: true } },
+            },
+          },
+        },
+      },
+      classLessons: {
+        where: { completedAt: { not: null } },
+        select: {
+          lesson: {
+            select: {
+              chapter: { select: { courseId: true } },
+            },
+          },
+        },
+      },
     },
   });
 
@@ -66,18 +87,37 @@ export async function GET(req: NextRequest) {
   ]);
 
   return NextResponse.json({
-    classes: classes.map(c => ({
-      id:          c.id,
-      name:        c.name,
-      joinCode:    c.joinCode,
-      scheduleNote: c.scheduleNote,
-      studentCount: c._count.members,
-      schedules:   c.schedules,
-      course:      c.course,
-      createdAt:   c.createdAt,
-      closedAt:    c.closedAt,
-      isActive:    c.isActive,
-    })),
+    classes: classes.map(c => {
+      const totalLessons = c.course?.chapters.reduce(
+        (total, chapter) => total + chapter.lessons.length,
+        0,
+      ) ?? 0;
+      const completedLessons = c.course
+        ? c.classLessons.filter(item => item.lesson.chapter.courseId === c.course?.id).length
+        : 0;
+
+      return {
+        id:          c.id,
+        name:        c.name,
+        joinCode:    c.joinCode,
+        scheduleNote: c.scheduleNote,
+        studentCount: c._count.members,
+        schedules:   c.schedules,
+        course: c.course ? {
+          id: c.course.id,
+          title: c.course.title,
+          hskLevel: c.course.hskLevel,
+        } : null,
+        progress: c.course ? {
+          completedLessons,
+          totalLessons,
+          percent: totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0,
+        } : null,
+        createdAt:   c.createdAt,
+        closedAt:    c.closedAt,
+        isActive:    c.isActive,
+      };
+    }),
     stats: { activeClasses, totalStudents, weeklySchedules },
   });
 }

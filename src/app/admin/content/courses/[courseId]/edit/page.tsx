@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath, appResourceUrl } from "@/lib/app-url";
+
 import { useEffect, useState, use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -71,7 +73,7 @@ export default function CourseEditPage({
   const [addingLesson, setAddingLesson]       = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`/api/admin/courses/${courseId}`)
+    fetch(apiPath(`/api/admin/courses/${courseId}`))
       .then(r => r.json())
       .then(d => {
         const c = d.course;
@@ -92,7 +94,7 @@ export default function CourseEditPage({
 
   const handleSave = async () => {
     setSaving(true);
-    const res = await fetch(`/api/admin/courses/${courseId}`, {
+    const res = await fetch(apiPath(`/api/admin/courses/${courseId}`), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title, description, hskLevel, isPublished }),
@@ -108,7 +110,7 @@ export default function CourseEditPage({
   const handleAddChapter = async () => {
     if (!newChapterTitle.trim()) return;
     setAddingChapter(true);
-    const res = await fetch(`/api/admin/courses/${courseId}/chapters`, {
+    const res = await fetch(apiPath(`/api/admin/courses/${courseId}/chapters`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title: newChapterTitle }),
@@ -122,7 +124,7 @@ export default function CourseEditPage({
 
   const handleDeleteChapter = async (chapterId: string) => {
     if (!confirm("Xoá chương này? Tất cả bài học trong chương cũng sẽ bị xoá.")) return;
-    await fetch(`/api/admin/chapters/${chapterId}`, { method: "DELETE" });
+    await fetch(apiPath(`/api/admin/chapters/${chapterId}`), { method: "DELETE" });
     setChapters(prev => prev.filter(c => c.id !== chapterId));
   };
 
@@ -130,7 +132,7 @@ export default function CourseEditPage({
     const title = newLessonTitles[chapterId]?.trim();
     if (!title) return;
     setAddingLesson(chapterId);
-    const res = await fetch(`/api/admin/chapters/${chapterId}/lessons`, {
+    const res = await fetch(apiPath(`/api/admin/chapters/${chapterId}/lessons`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title }),
@@ -147,7 +149,7 @@ export default function CourseEditPage({
 
   const handleDeleteLesson = async (chapterId: string, lessonId: string) => {
     if (!confirm("Xoá bài học này?")) return;
-    await fetch(`/api/admin/lessons/${lessonId}`, { method: "DELETE" });
+    await fetch(apiPath(`/api/admin/lessons/${lessonId}`), { method: "DELETE" });
     setChapters(prev => prev.map(ch =>
       ch.id === chapterId
         ? { ...ch, lessons: ch.lessons.filter(l => l.id !== lessonId) }
@@ -404,7 +406,7 @@ export default function CourseEditPage({
             </div>
             <div className="aspect-video bg-surface-container rounded-xl overflow-hidden mb-3">
               {course?.thumbnail
-                ? <img src={course.thumbnail} alt="" className="w-full h-full object-cover" />
+                ? <img src={appResourceUrl(course.thumbnail)} alt="" className="w-full h-full object-cover" />
                 : <div className="w-full h-full flex items-center justify-center">
                     <span className="material-symbols-outlined text-on-surface-variant/30" style={{ fontSize: 48 }}>image</span>
                   </div>

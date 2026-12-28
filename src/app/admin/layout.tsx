@@ -8,6 +8,8 @@ import Script from "next/script";
 import { AdminThemeProvider, THEME_PALETTES } from "@/hooks/useAdminTheme";
 import { UserActivityTracker } from "@/components/student-activity-tracker";
 import { AIChatWidgetLoader } from "@/components/AIChatWidgetLoader";
+import { AuthenticatedSessionGuard } from "@/components/authenticated-session-guard";
+import { apiPath, appPath, stripAppBasePath } from "@/lib/app-url";
 
 const NAV = [
   { href: "/admin",                       icon: "dashboard",    label: "Tổng quan" },
@@ -54,7 +56,7 @@ function ThemeInitScript() {
 }
 
 function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const pathname = usePathname();
+  const pathname = stripAppBasePath(usePathname());
 
   async function handleLogout() {
     try {
@@ -63,7 +65,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
         if (key.startsWith("quiz_result_")) sessionStorage.removeItem(key);
       }
     } catch {}
-    window.location.href = "/api/auth/logout";
+    window.location.href = apiPath("/api/auth/logout");
   }
 
   const isActive = (href: string) =>
@@ -85,7 +87,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
         {/* Logo */}
         <div className="px-5 py-5 border-b border-white/10 flex items-center justify-between">
           <Link href="/admin" className="flex items-center gap-2.5">
-            <Image src="/funchinese-logo.png" alt="funchinese" width={32} height={32} className="object-contain" />
+            <Image src={appPath("/funchinese-logo.png")} alt="funchinese" width={32} height={32} className="object-contain" />
             <div>
               <p className="font-extrabold text-white leading-none">funchinese</p>
               <p className="text-xs text-white/50 mt-0.5 uppercase tracking-wider">Hệ thống quản lý</p>
@@ -189,17 +191,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <AdminThemeProvider>
       <ThemeInitScript />
-      <UserActivityTracker />
-      <div className="flex h-screen bg-surface-container-low overflow-hidden">
-        <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-        <div className="flex-1 flex flex-col overflow-hidden min-w-0">
-          <Topbar onMenuClick={() => setSidebarOpen(true)} />
-          <main className="flex-1 overflow-y-auto">
-            {children}
-          </main>
+      <AuthenticatedSessionGuard>
+        <UserActivityTracker />
+        <div className="flex h-screen bg-surface-container-low overflow-hidden">
+          <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+          <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+            <Topbar onMenuClick={() => setSidebarOpen(true)} />
+            <main className="flex-1 overflow-y-auto">
+              {children}
+            </main>
+          </div>
         </div>
-      </div>
-      <AIChatWidgetLoader />
+        <AIChatWidgetLoader />
+      </AuthenticatedSessionGuard>
     </AdminThemeProvider>
   );
 }

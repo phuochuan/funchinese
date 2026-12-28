@@ -12,16 +12,39 @@ firebase.initializeApp({
 });
 
 const messaging = firebase.messaging();
+const registrationPath = new URL(self.registration.scope).pathname.replace(/\/$/, "");
+const appBasePath = registrationPath === "" ? "" : registrationPath;
+
+function appPath(path) {
+  if (!path.startsWith("/") || path.startsWith("//")) return null;
+  if (!appBasePath || path === appBasePath || path.startsWith(`${appBasePath}/`)) {
+    return path;
+  }
+  return path === "/" ? appBasePath : `${appBasePath}${path}`;
+}
+
+function notificationLink(value) {
+  try {
+    const candidate = new URL(value || "/home/student", self.location.origin);
+    if (candidate.origin !== self.location.origin) throw new Error("Cross-origin notification link");
+    const path = appPath(`${candidate.pathname}${candidate.search}${candidate.hash}`);
+    if (!path) throw new Error("Invalid notification link");
+    return new URL(path, self.location.origin).href;
+  } catch {
+    return new URL(appPath("/home/student"), self.location.origin).href;
+  }
+}
+
 messaging.onBackgroundMessage((payload) => {
   const title = payload.notification?.title || "FunChinese";
   self.registration.showNotification(title, {
     body: payload.notification?.body || "Bạn có thông báo mới.",
-    icon: "/favicon.ico",
-    data: { link: payload.data?.link || "/home/student" },
+    icon: appPath("/favicon.ico"),
+    data: { link: notificationLink(payload.data?.link) },
   });
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(clients.openWindow(event.notification.data?.link || "/home/student"));
+  event.waitUntil(clients.openWindow(notificationLink(event.notification.data?.link)));
 });

@@ -1,4 +1,6 @@
 "use client";
+
+import { apiPath } from "@/lib/app-url";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
@@ -31,7 +33,7 @@ export default function AdminAssignmentsPage() {
 
   const fetch_ = async (f = filter, q = searchQ) => {
     setLoading(true);
-    const res  = await fetch(`/api/admin/assignments?filter=${f}&q=${encodeURIComponent(q)}`);
+    const res  = await fetch(apiPath(`/api/admin/assignments?filter=${f}&q=${encodeURIComponent(q)}`));
     const data = await res.json();
     setItems(data.assignments ?? []);
     setStats(data.stats ?? null);

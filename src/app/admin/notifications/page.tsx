@@ -1,5 +1,7 @@
 "use client";
 
+import { apiPath, appResourceUrl } from "@/lib/app-url";
+
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 
@@ -29,7 +31,7 @@ export default function AdminNotificationsPage() {
     const timer = window.setTimeout(async () => {
       setSearching(true);
       try {
-        const response = await fetch(`/api/admin/notifications?q=${encodeURIComponent(search.trim())}`, {
+        const response = await fetch(apiPath(`/api/admin/notifications?q=${encodeURIComponent(search.trim())}`), {
           cache: "no-store",
           signal: controller.signal,
         });
@@ -62,7 +64,7 @@ export default function AdminNotificationsPage() {
     setError("");
     setSuccess("");
     try {
-      const response = await fetch("/api/admin/notifications", {
+      const response = await fetch(apiPath("/api/admin/notifications"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ recipientIds: selected.map(({ id }) => id), title, body, link }),
@@ -112,7 +114,7 @@ export default function AdminNotificationsPage() {
             {!searching && results.map((user) => (
               <button key={user.id} type="button" onClick={() => toggleRecipient(user)} className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors ${selectedIds.has(user.id) ? "border-primary bg-primary-container/50" : "border-outline-variant/20 hover:bg-surface-container"}`}>
                 <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-primary text-xs font-bold text-on-primary">
-                  {user.image ? <Image src={user.image} alt="" width={40} height={40} className="h-full w-full object-cover" /> : user.name.slice(0, 2).toUpperCase()}
+                  {user.image ? <Image src={appResourceUrl(user.image)} alt="" width={40} height={40} className="h-full w-full object-cover" /> : user.name.slice(0, 2).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-on-surface">{user.name}</p>
