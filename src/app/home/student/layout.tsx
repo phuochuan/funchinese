@@ -1,5 +1,7 @@
 "use client";
 
+import "./student.css";
+
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
@@ -22,11 +24,11 @@ const NAV = [
   { href: "/home/student/schedule", icon: "calendar_month", label: "Lịch học" },
   {
     href: "/home/student/flashcard",
-    icon: "record_voice_over",
+    icon: "style",
     label: "Flashcard",
   },
-  { href: "/home/student/assignments", icon: "favorite", label: "Bài tập" },
-  { href: "/home/student/quiz", icon: "circle", label: "Quiz" },
+  { href: "/home/student/assignments", icon: "assignment", label: "Bài tập" },
+  { href: "/home/student/quiz", icon: "quiz", label: "Quiz" },
   { href: "/home/student/mock-exam", icon: "fact_check", label: "Luyện đề" },
   { href: "/home/student/speaking", icon: "graphic_eq", label: "Luyện nói" },
   { href: "/home/student/translation", icon: "translate", label: "Luyện dịch & viết" },
@@ -40,7 +42,9 @@ function Sidebar({
   open,
   onClose,
   onFeedbackOpen,
+  dueFlashcards,
 }: {
+  dueFlashcards: number;
   open: boolean;
   onClose: () => void;
   onFeedbackOpen: () => void;
@@ -113,9 +117,11 @@ function Sidebar({
 
         {/* Nav links */}
         <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+          <p className="px-3 pb-2 text-[11px] font-bold tracking-widest text-on-surface-variant">HỌC TẬP</p>
           {NAV.map((item) => (
             <Link
               key={item.href}
+              aria-current={isActive(item.href) ? "page" : undefined}
               href={item.href}
               onClick={onClose}
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all
@@ -132,6 +138,9 @@ function Sidebar({
                 {item.icon}
               </span>
               {item.label}
+              {item.href === "/home/student/flashcard" && dueFlashcards > 0 && (
+                <span className="ml-auto rounded-md bg-white/90 px-1.5 py-0.5 text-xs text-primary" aria-label={`${dueFlashcards} từ đến hạn ôn`}>{dueFlashcards}</span>
+              )}
             </Link>
           ))}
 
@@ -476,8 +485,10 @@ function BottomNav() {
 }
 
 // ─── Topbar ───────────────────────────────────────────────────────────────────
-function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
-  const { data, markNotificationRead, refetch } = useDashboard();
+function Topbar({ onMenuClick, dashboard }: { onMenuClick: () => void; dashboard: ReturnType<typeof useDashboard> }) {
+  const current = stripAppBasePath(usePathname());
+  const section = NAV.find(({href})=>href === current)?.label ?? (current.endsWith("/settings") ? "Cài đặt" : "");
+  const { data, markNotificationRead, refetch } = dashboard;
   const [showNotif, setShowNotif] = useState(false);
   const [selectedNotification, setSelectedNotification] =
     useState<NotificationItem | null>(null);
@@ -513,7 +524,7 @@ function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
 
   useEffect(() => {
     void initializeFirebaseAnalytics();
-    let unsubscribe = () => undefined;
+    let unsubscribe: () => void = () => undefined;
     void listenForForegroundMessages((message) => {
       setPushMessage(message);
       window.setTimeout(() => setPushMessage(null), 5000);
@@ -574,8 +585,9 @@ function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
 
   return (
     <>
-      <header className="h-14 border-b border-outline-variant/10 bg-surface-container-lowest flex items-center px-4 md:px-6 gap-3 sticky top-0 z-20">
+      <header className="student-bar h-16 border-b border-outline-variant/10 bg-surface-container-lowest flex items-center px-4 md:px-6 gap-3 sticky top-0 z-20">
         <button
+          aria-label="Mở menu"
           onClick={onMenuClick}
           className="lg:hidden w-9 h-9 flex items-center justify-center rounded-xl hover:bg-surface-container transition-colors flex-shrink-0"
         >
@@ -587,6 +599,9 @@ function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
           </span>
         </button>
 
+        {section && <div className="hidden sm:flex items-center gap-3 text-sm text-on-surface-variant">
+          Học tập <span aria-hidden>/</span><b className="text-on-surface">{section}</b>
+        </div>}
         <div className="flex items-center gap-2 ml-auto">
           {/* Dark mode toggle */}
           <button
@@ -630,7 +645,7 @@ function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
               military_tech
             </span>
             <span className="text-sm font-bold text-on-surface">
-              {data ? data.user.xp.toLocaleString("vi-VN") : "—"}
+              {data ? `${data.user.xp.toLocaleString("vi-VN")} XP` : "—"}
             </span>
           </div>
 
@@ -852,13 +867,15 @@ export default function StudentLayout({
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const pathname = stripAppBasePath(usePathname());
   const focusMode = isFocusRoute(pathname);
+  const dashboard = useDashboard(!focusMode);
 
   return (
     <AuthenticatedSessionGuard>
-      <div className="flex h-screen bg-surface-container-low overflow-hidden">
+      <div className="student-space flex h-dvh bg-surface-container-low overflow-hidden">
         <UserActivityTracker />
         {!focusMode && (
           <Sidebar
+            dueFlashcards={dashboard.data?.stats.dueFlashcards ?? 0}
             open={sidebarOpen}
             onClose={() => setSidebarOpen(false)}
             onFeedbackOpen={() => setFeedbackOpen(true)}
@@ -866,7 +883,7 @@ export default function StudentLayout({
         )}
 
         <div className="flex-1 flex flex-col overflow-hidden min-w-0">
-          {!focusMode && <Topbar onMenuClick={() => setSidebarOpen(true)} />}
+          {!focusMode && <Topbar dashboard={dashboard} onMenuClick={() => setSidebarOpen(true)} />}
 
           {/* Focus routes use their own full-viewport header; otherwise pb-20 for mobile bottom nav */}
           <main
@@ -881,7 +898,7 @@ export default function StudentLayout({
           open={feedbackOpen}
           onClose={() => setFeedbackOpen(false)}
         />
-        <AIChatWidgetLoader />
+        <AIChatWidgetLoader compact />
       </div>
     </AuthenticatedSessionGuard>
   );

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 const AIChatWidget = dynamic(() => import("@/components/AIChatWidget"), { ssr: false });
 
-export function AIChatWidgetLoader() {
+export function AIChatWidgetLoader({ compact = false }: { compact?: boolean }) {
   // Keep requests made while the chat bundle is still loading.
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -13,5 +13,5 @@ export function AIChatWidgetLoader() {
     window.addEventListener("funchinese:open-chat", show);
     return () => window.removeEventListener("funchinese:open-chat", show);
   }, []);
-  return <AIChatWidget open={open} setOpen={setOpen} />;
+  return <AIChatWidget compact={compact} open={open} setOpen={setOpen} />;
 }

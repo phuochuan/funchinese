@@ -269,7 +269,7 @@ function DailyStudyReminder() {
   }
 
   return (
-    <section className="mb-6 rounded-2xl border border-primary/20 bg-primary/5 p-4 md:p-5">
+    <section className="study-card">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary">
@@ -358,7 +358,7 @@ export default function StudentSchedulePage() {
   };
 
   return (
-    <div className="p-4 md:p-6 max-w-5xl mx-auto">
+    <div className="study-wrap">
       {joinModal && (
         <JoinClassModal onClose={() => setJoinModal(false)} onJoined={() => fetchSchedule(monday)} />
       )}
@@ -366,23 +366,25 @@ export default function StudentSchedulePage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-6">
         <div>
-          <p className="text-xs font-bold text-primary uppercase tracking-wider mb-1">Personal Learning Path</p>
           <h1 className="text-3xl font-extrabold text-on-surface mb-1">Lịch học tuần này</h1>
           <p className="text-sm text-on-surface-variant max-w-md">
-            Tiếp tục hành trình chinh phục ngôn ngữ tại không gian học tập riêng của bạn.
+            Theo dõi lịch học và thời gian tự học.
           </p>
         </div>
+      </div>
+      <section className="study-card mb-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold">Lịch trong tuần</h2>
         <div className="flex items-center gap-3">
-          {/* Week nav */}
           <div className="flex items-center gap-2 bg-surface-container-lowest border border-outline-variant/20 rounded-xl px-2 py-1.5">
-            <button onClick={prevWeek}
+            <button aria-label="Tuần trước" onClick={prevWeek}
               className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-surface-container transition-colors">
               <span className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: 20 }}>chevron_left</span>
             </button>
             <span className="text-sm font-bold text-on-surface px-2 whitespace-nowrap">
               {formatWeek(monday, sunday)}
             </span>
-            <button onClick={nextWeek}
+            <button aria-label="Tuần sau" onClick={nextWeek}
               className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-surface-container transition-colors">
               <span className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: 20 }}>chevron_right</span>
             </button>
@@ -391,10 +393,10 @@ export default function StudentSchedulePage() {
         </div>
       </div>
 
-      <DailyStudyReminder />
+
 
       {/* Day selector */}
-      <div className="grid grid-cols-7 gap-2 mb-6">
+      <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-6">
         {DAYS.map(d => {
           const dayDate  = getDayDate(d.idx);
           const hasClass = (data?.days[d.idx]?.length ?? 0) > 0;
@@ -402,12 +404,12 @@ export default function StudentSchedulePage() {
           const selected = selectedDay === d.idx;
 
           return (
-            <button key={d.idx} onClick={() => setSelectedDay(d.idx)}
+            <button key={d.idx} aria-label={`${d.label}, ngày ${dayDate.getDate()}`} aria-pressed={selected} onClick={() => setSelectedDay(d.idx)}
               className={`flex flex-col items-center gap-1 py-3 px-1 rounded-2xl transition-all
                 ${selected  ? "bg-primary text-on-primary shadow-md" :
                   today     ? "bg-primary/10 border-2 border-primary text-primary" :
-                  "bg-surface-container-lowest border border-outline-variant/20 text-on-surface hover:border-primary/30"}`}>
-              <span className="text-[10px] font-bold uppercase leading-none">{d.label.split(" ")[0]}<br/>{d.label.split(" ")[1]}</span>
+                  "bg-surface-container text-on-surface hover:brightness-95"}`}>
+              <span className="text-[10px] font-bold uppercase leading-none">{d.idx === 7 ? "CN" : `T${d.idx + 1}`}</span>
               <span className="text-xl font-extrabold leading-none">{dayDate.getDate()}</span>
               {hasClass && !selected && (
                 <div className={`w-1.5 h-1.5 rounded-full ${today ? "bg-primary" : "bg-primary/40"}`} />
@@ -445,6 +447,8 @@ export default function StudentSchedulePage() {
         )}
       </div>
 
+      </section>
+      <DailyStudyReminder />
     </div>
   );
 }

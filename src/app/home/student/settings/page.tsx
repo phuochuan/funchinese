@@ -3,7 +3,7 @@ import { PasswordChangeForm } from "@/components/settings/PasswordChangeForm";
 
 export default function StudentSettingsPage() {
   return (
-    <div className="p-4 md:p-6 max-w-2xl mx-auto">
+    <div className="study-wrap student-settings">
       {/* Page header */}
       <div className="mb-6">
         <h1 className="text-2xl font-extrabold text-on-surface">Cài đặt tài khoản</h1>
@@ -12,8 +12,10 @@ export default function StudentSettingsPage() {
         </p>
       </div>
 
-      <ProfileForm />
-      <PasswordChangeForm />
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        <ProfileForm />
+        <PasswordChangeForm />
+      </div>
     </div>
   );
 }

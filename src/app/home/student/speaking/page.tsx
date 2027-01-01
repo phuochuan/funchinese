@@ -3,7 +3,7 @@
 import { apiPath } from "@/lib/app-url";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Captions, History, Mic, RotateCcw, Send, Sparkles, Volume2 } from "lucide-react";
+import { AudioLines, Captions, Mic, RotateCcw, Send, Volume2 } from "lucide-react";
 import styles from "./speaking.module.css";
 
 type RoomState = "idle" | "requesting" | "listening" | "thinking" | "speaking";
@@ -103,7 +103,6 @@ export default function SpeakingPracticePage() {
   const [hskLevel, setHskLevel] = useState("HSK1");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [showCaptions, setShowCaptions] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<"transcript" | "vocabulary">("transcript");
   const [turns, setTurns] = useState<ConversationTurn[]>([]);
   const [error, setError] = useState("");
@@ -313,57 +312,28 @@ export default function SpeakingPracticePage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-full max-w-6xl flex-col px-3 py-3 sm:px-6 sm:py-5">
-      <section className={`${styles.room} relative flex min-h-[calc(100dvh-5.75rem)] flex-1 flex-col overflow-hidden rounded-[28px]`} data-state={roomState}>
-        <div className={styles.ambience} aria-hidden="true">
-          <div className={styles.lavenderGlow} />
-          <div className={styles.mintGlow} />
-          <div className={styles.grid} />
-        </div>
-        <header className={`${styles.header} relative z-10 flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6`}>
+    <div className="study-wrap">
+      <h1 className="text-2xl font-extrabold">Luyện nói với AI</h1>
+      <p className="mb-5 mt-1 text-on-surface-variant">Thực hành hội thoại tiếng Trung theo cấp độ của bạn.</p>
+      <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
+      <section className="study-card flex min-w-0 flex-col" data-state={roomState}>
+        <header className="mb-4 flex items-center justify-between gap-2">
           <div>
-            <h1 className="flex items-center gap-2 text-base font-extrabold sm:text-lg"><Sparkles size={19} className="text-violet-600" aria-hidden="true" />Luyện nói với AI</h1>
-            <p className="mt-1 text-xs text-slate-600">Trò chuyện tiếng Trung <span className={styles.level}>{hskLevel.replace("HSK", "HSK ")}</span></p>
+            <h2 className="text-lg font-bold">Trò chuyện tiếng Trung</h2>
+            <p className="text-xs text-on-surface-variant">{hskLevel.replace("HSK", "HSK ")}</p>
           </div>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setShowCaptions((value) => !value)} aria-pressed={showCaptions} aria-label="Phụ đề" className={styles.toolbarButton}>
               <Captions size={18} aria-hidden="true" /><span className="hidden sm:inline">Phụ đề</span>
             </button>
-            <button type="button" onClick={() => setDrawerOpen(true)} aria-label="Mở kịch bản" className={styles.toolbarButton}>
-              <History size={18} aria-hidden="true" /><span className="hidden sm:inline">Kịch bản</span>
-            </button>
+
           </div>
         </header>
-        <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 py-7 text-center sm:px-8">
-          <div className={styles.partner} aria-hidden="true">
-            <div className={styles.orbit} />
-            <div className={styles.halo} />
-            <span className={styles.sparkleOne}><Sparkles size={24} /></span>
-            <span className={styles.sparkleTwo}><Sparkles size={16} /></span>
-            <div className={styles.avatar}>
-              <svg viewBox="0 0 200 200" fill="none" className={styles.robot}>
-                <path d="M100 46V31" stroke="#8b5cf6" strokeWidth="7" strokeLinecap="round" />
-                <circle cx="100" cy="25" r="9" fill="#a78bfa" />
-                <rect x="22" y="82" width="20" height="43" rx="10" fill="#c4b5fd" />
-                <rect x="158" y="82" width="20" height="43" rx="10" fill="#c4b5fd" />
-                <rect x="36" y="48" width="128" height="113" rx="40" fill="white" stroke="#ddd6fe" strokeWidth="3" />
-                <rect x="49" y="65" width="102" height="73" rx="27" fill="#312e65" />
-                <g className={styles.eyes}>
-                  <rect x="68" y="85" width="13" height="21" rx="6.5" fill="#99f6e4" />
-                  <rect x="119" y="85" width="13" height="21" rx="6.5" fill="#99f6e4" />
-                </g>
-                <ellipse cx="64" cy="115" rx="8" ry="4" fill="#c4b5fd" fillOpacity=".55" />
-                <ellipse cx="136" cy="115" rx="8" ry="4" fill="#c4b5fd" fillOpacity=".55" />
-                <path className={styles.smile} d="M88 117Q100 128 112 117" stroke="#99f6e4" strokeWidth="4" strokeLinecap="round" />
-                <rect x="78" y="150" width="44" height="19" rx="9.5" fill="#ede9fe" />
-                <circle cx="100" cy="158" r="4" fill="#8b5cf6" />
-              </svg>
-            </div>
-            <div className={styles.partnerBadge}><span /> Bạn đồng hành AI</div>
-          </div>
+        <div className={styles.stage}>
+          <div className={styles.partner} aria-hidden="true"><AudioLines size={48} /></div>
           <div className="mt-7 min-h-[88px]">
             <p className="text-xl font-extrabold sm:text-2xl" aria-live="polite">{stateCopy[roomState].title}</p>
-            <p className="mt-2 text-sm text-slate-600">{stateCopy[roomState].hint}</p>
+            <p className="mt-2 text-sm text-on-surface-variant">{stateCopy[roomState].hint}</p>
             <div className={styles.waveform} aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map((bar) => <span key={bar} style={{ animationDelay: `${bar * 110}ms` }} />)}</div>
             {roomState === "listening" && <p className="mt-2 font-mono text-sm font-bold text-rose-700">0:{String(elapsedSeconds).padStart(2, "0")} / 0:30</p>}
           </div>
@@ -376,22 +346,20 @@ export default function SpeakingPracticePage() {
             </button>
             {latestAssistant?.audioUrl && <button type="button" onClick={() => playAudio(latestAssistant.audioUrl as string, latestAssistant.playbackRate ?? 1)} disabled={roomState === "requesting" || roomState === "listening" || roomState === "thinking"} className={styles.secondaryButton} aria-label="Nghe lại câu trả lời"><Volume2 size={22} aria-hidden="true" /></button>}
           </div>
-        </main>
+        </div>
         <footer className={`${styles.footer} relative z-10 px-4 py-3 text-center text-[11px]`}>Đoạn ghi âm chỉ dùng để xử lý lượt nói hiện tại và không được lưu lại.</footer>
       </section>
 
-      {drawerOpen && <div className="fixed inset-0 z-[70] flex justify-end bg-black/50" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDrawerOpen(false); }}>
-        <aside className="flex h-full w-full max-w-md flex-col bg-surface-container-lowest text-on-surface shadow-2xl" role="dialog" aria-modal="true" aria-label="Kịch bản luyện nói">
+        <aside className="study-card flex min-h-80 min-w-0 flex-col xl:max-h-[620px]" aria-label="Kịch bản luyện nói">
           <div className="flex items-center justify-between border-b border-outline-variant/20 px-5 py-4">
             <div><h2 className="text-lg font-extrabold">Kịch bản buổi nói</h2><p className="text-xs text-on-surface-variant">{turns.length / 2} lượt hội thoại</p></div>
-            <button type="button" onClick={() => setDrawerOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-surface-container" aria-label="Đóng kịch bản"><span className="material-symbols-outlined">close</span></button>
           </div>
           <div className="flex gap-1 border-b border-outline-variant/20 px-4 pt-2">
             <button type="button" onClick={() => setDrawerTab("transcript")} className={`flex-1 border-b-2 px-3 py-2.5 text-sm font-bold ${drawerTab === "transcript" ? "border-primary text-primary" : "border-transparent text-on-surface-variant"}`}>Kịch bản</button>
             <button type="button" onClick={() => setDrawerTab("vocabulary")} className={`flex-1 border-b-2 px-3 py-2.5 text-sm font-bold ${drawerTab === "vocabulary" ? "border-primary text-primary" : "border-transparent text-on-surface-variant"}`}>Từ vựng & pinyin</button>
           </div>
           <div className="flex-1 overflow-y-auto p-5">
-            {turns.length === 0 && <div className="mt-20 text-center text-sm text-on-surface-variant"><span className="material-symbols-outlined mb-2 block text-4xl opacity-40">forum</span>Kịch bản sẽ xuất hiện sau lượt nói đầu tiên.</div>}
+            {turns.length === 0 && <div className="mt-6 text-center text-sm text-on-surface-variant"><span className="material-symbols-outlined mb-2 block text-4xl opacity-40">forum</span>Kịch bản sẽ xuất hiện sau lượt nói đầu tiên.</div>}
             {drawerTab === "transcript" && <div className="space-y-4">{turns.map((turn) => <div key={turn.id} className={turn.role === "user" ? "ml-8" : "mr-8"}><p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">{turn.role === "user" ? "Bạn" : "AI"}</p><div className={`rounded-2xl px-4 py-3 text-sm leading-6 ${turn.role === "user" ? "bg-primary text-on-primary" : "bg-surface-container text-on-surface"}`}>{turn.content}</div></div>)}</div>}
             {drawerTab === "vocabulary" && <div className="space-y-5">
               {vocabularyTurns.length === 0 && turns.length > 0 && <p className="text-center text-sm text-on-surface-variant">Chưa có từ vựng trong câu trả lời.</p>}
@@ -399,7 +367,7 @@ export default function SpeakingPracticePage() {
             </div>}
           </div>
         </aside>
-      </div>}
+      </div>
     </div>
   );
 }

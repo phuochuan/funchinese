@@ -448,7 +448,7 @@ export default function FlashcardPage() {
   return (
     <div className="min-h-screen bg-surface-container flex flex-col">
       <div className="bg-surface-container-lowest/80 backdrop-blur-md border-b border-outline-variant/20 sticky top-0 z-30">
-        <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
           <Link
             href="/home/student/flashcard"
             className="w-9 h-9 flex items-center justify-center rounded-xl bg-surface-container hover:bg-surface-container-high transition-colors flex-shrink-0"
@@ -481,7 +481,8 @@ export default function FlashcardPage() {
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col items-center justify-center px-6 py-6">
+      <div className="mx-auto grid w-full max-w-6xl items-start gap-5 px-4 pt-6 pb-24 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="study-card flex flex-col items-center">
         <div className="flex gap-1.5 mb-4 flex-wrap justify-center max-w-sm">
           {sessionWords.slice(0, 30).map((word) => {
             const isCompleted = session.completedIds.includes(word.id);
@@ -502,15 +503,10 @@ export default function FlashcardPage() {
           )}
         </div>
 
-        <div className="mb-6 text-center">
-          <p className="text-sm font-semibold text-on-surface">{getTierLabel(startTier)}</p>
-          <p className="text-xs text-on-surface-variant">
-            Accuracy chỉ tính theo lần trả lời đầu tiên. Từ sai sẽ quay lại cuối phiên.
-          </p>
-        </div>
+
 
         <div
-          className="relative w-full max-w-sm cursor-pointer select-none"
+          className="relative w-full max-w-xl cursor-pointer select-none"
           onClick={() => setSession((prev) => ({ ...prev, flipped: !prev.flipped }))}
           style={{ perspective: 1000 }}
         >
@@ -524,7 +520,7 @@ export default function FlashcardPage() {
             }}
           >
             <div
-              className={`bg-surface-container-lowest rounded-3xl shadow-lg border border-outline-variant/20 p-8 flex flex-col items-center justify-center ${currentWord.imageUrls[0] ? 'min-h-[420px]' : 'min-h-[320px]'}`}
+              className={`bg-surface-container rounded-2xl shadow-sm border border-outline-variant/20 p-8 flex flex-col items-center justify-center ${currentWord.imageUrls[0] ? 'min-h-[420px]' : 'min-h-[320px]'}`}
               style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
             >
               <div className="mb-2 flex flex-wrap items-center justify-center gap-2">
@@ -577,7 +573,7 @@ export default function FlashcardPage() {
             </div>
 
             <div
-              className={`bg-surface-container-lowest rounded-3xl shadow-lg border border-outline-variant/20 p-8 flex flex-col items-center justify-center ${currentWord.imageUrls[0] ? 'min-h-[420px]' : 'min-h-[320px]'} absolute inset-0`}
+              className={`bg-surface-container rounded-2xl shadow-sm border border-outline-variant/20 p-8 flex flex-col items-center justify-center ${currentWord.imageUrls[0] ? 'min-h-[420px]' : 'min-h-[320px]'} absolute inset-0`}
               style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
             >
               <div className="mb-2 flex flex-wrap items-center justify-center gap-2">
@@ -618,7 +614,7 @@ export default function FlashcardPage() {
           </button>
         )}
 
-        <div className="mt-8 w-full max-w-sm">
+        <div className="mt-5 w-full max-w-xl">
           {!session.flipped ? (
             <button
               onClick={() => setSession((prev) => ({ ...prev, flipped: true }))}
@@ -675,6 +671,12 @@ export default function FlashcardPage() {
           ← Sai · ↓ Khó · → Đúng · ↑ Dễ · [Space] lật card
         </div>
 
+      </div>
+      <aside className="study-card">
+        <h2 className="text-lg font-bold">Phiên của bạn</h2>
+        <div className="my-4 flex justify-between gap-3"><span>Chế độ</span><b>{getTierLabel(startTier)}</b></div>
+        <div className="flex justify-between"><span>Từ trong phiên</span><b>{total}</b></div>
+        <p className="mt-4 text-sm">Độ chính xác tính theo lần trả lời đầu tiên. Từ sai sẽ quay lại cuối phiên.</p>
         <button
           onClick={() => setRetryKey((value) => value + 1)}
           className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-on-surface-variant hover:text-on-surface transition-colors"
@@ -682,6 +684,7 @@ export default function FlashcardPage() {
           <RotateCcw className="w-3.5 h-3.5" />
           Tải lại phiên này
         </button>
+      </aside>
       </div>
 
       {currentWord.contentType === 'WORD' && (

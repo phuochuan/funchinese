@@ -3,7 +3,7 @@
 import { apiPath } from "@/lib/app-url";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { LEARNING_QUOTES } from "@/lib/learning-quotes";
+import { useDashboard } from "@/hooks/useDashboard";
 
 interface AssignmentCard {
   submissionId: string; assignmentId: string; title: string;
@@ -11,16 +11,12 @@ interface AssignmentCard {
   status: string; passed: boolean | null; score: number | null;
   reassign: boolean; attempt: number; maxAttempts: number; xpReward: number;
 }
-interface Stats { pending: number; submitted: number; graded: number; }
 
 const ICON_MAP: Record<string, string> = {
   DRAFT: "edit", SUBMITTED: "hourglass_top",
   GRADED: "task_alt", REASSIGNED: "refresh",
 };
 
-function getRandomQuote() {
-  return LEARNING_QUOTES[Math.floor(Math.random() * LEARNING_QUOTES.length)];
-}
 
 function DeadlineTag({ diffHrs }: { diffHrs: number | null }) {
   if (diffHrs === null) return null;
@@ -121,29 +117,30 @@ function AssignmentCard({ item }: { item: AssignmentCard }) {
 
 export default function StudentAssignmentsPage() {
   const [items,   setItems]   = useState<AssignmentCard[]>([]);
-  const [stats,   setStats]   = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [filter,  setFilter]  = useState("pending");
-  const streak = 12; // from user data
+  const { data } = useDashboard();
 
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
-    setLoading(true);
-    fetch(apiPath(`/api/student/assignments?filter=${filter}`))
-      .then(r => r.json())
-      .then(d => {
-        setItems(d.assignments ?? []);
-        setStats(d.stats ?? null);
+    const controller = new AbortController();
+    fetch(apiPath(`/api/student/assignments?filter=${filter}`), {signal: controller.signal})
+      .then(response => {
+        if (!response.ok) throw new Error();
+        return response.json();
       })
-      .finally(() => setLoading(false));
+      .then(result => { if (!controller.signal.aborted) setItems(result.assignments ?? []); })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, [filter]);
 
   return (
-    <div className="p-4 md:p-6 bg-surface-container" style={{ minHeight: "100vh" }}>
+    <div className="study-wrap">
       {/* Hero */}
       <div className="flex items-start gap-4 mb-8">
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-2">
-            <span className="material-symbols-outlined text-4xl text-tertiary select-none" style={{ fontVariationSettings: "'FILL' 1" }}>favorite</span>
             <h1 className="text-3xl font-extrabold text-on-surface">Bài tập</h1>
           </div>
           <p className="text-sm text-on-surface-variant">
@@ -152,21 +149,22 @@ export default function StudentAssignmentsPage() {
         </div>
         <div className="flex items-center gap-1.5 bg-tertiary/10 text-tertiary px-3 py-1.5 rounded-xl text-sm font-bold flex-shrink-0 border border-tertiary/20">
           <span className="material-symbols-outlined" style={{ fontSize: 16, fontVariationSettings: "'FILL' 1" }}>local_fire_department</span>
-          Chuỗi {streak} ngày
+          Chuỗi {data?.user.streakDays ?? "—"} ngày
         </div>
       </div>
 
-      {/* Filter tabs */}
-      <div className="flex items-center gap-4 mb-6 flex-wrap">
-        <div className="flex bg-surface-container-lowest rounded-xl p-1 gap-1 border border-outline-variant/20 shadow-sm">
+      <section className="study-card">
+      <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
+        <h2 className="text-lg font-bold">Danh sách bài tập</h2><div className="study-tabs">
           {[
             { key: "pending",   label: "Chưa nộp"  },
             { key: "submitted", label: "Đã nộp"    },
             { key: "graded",    label: "Đã chấm"   },
           ].map(f => (
-            <button key={f.key} onClick={() => setFilter(f.key)}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all
-                ${filter === f.key ? "bg-surface-container shadow text-on-surface" : "text-on-surface-variant hover:text-on-surface"}`}>
+            <button key={f.key} onClick={() => {
+              if (filter !== f.key) { setLoading(true); setFailed(false); setItems([]); setFilter(f.key); }
+            }}
+              aria-pressed={filter === f.key}>
               {f.label}
             </button>
           ))}
@@ -181,35 +179,17 @@ export default function StudentAssignmentsPage() {
           <AssignmentCard key={item.submissionId} item={item} />
         ))}
 
-        {/* Philosopher quote card */}
-        {!loading && (
-          <div className="bg-primary rounded-2xl p-5 relative overflow-hidden col-span-1 md:col-span-1 lg:col-span-1 flex flex-col gap-3">
-            <div className="absolute right-2 bottom-1 material-symbols-outlined text-[7rem] text-white/10 select-none" style={{ fontVariationSettings: "'FILL' 1" }}>format_quote</div>
-            {(() => {
-              const q = getRandomQuote();
-              return (
-                <>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-extrabold text-white/60 uppercase tracking-widest">Lời hay</span>
-                    <span className="text-xs text-white/40">{q.flag}</span>
-                  </div>
-                  <p className="text-sm text-white/90 italic leading-relaxed relative z-10">
-                    “{q.text}”
-                  </p>
-                  <p className="text-xs font-bold text-white/50">— {q.author}</p>
-                </>
-              );
-            })()}
-          </div>
-        )}
       </div>
-
-      {!loading && items.length === 0 && (
-        <div className="text-center py-16">
-          <span className="material-symbols-outlined text-5xl text-on-surface-variant/20 block mb-3">assignment</span>
-          <p className="text-sm text-on-surface-variant">Bạn chưa có bài tập nào nha.</p>
+      {failed && <p role="alert">Chưa tải được bài tập. <button className="font-bold text-primary" onClick={() => window.location.reload()}>Thử lại</button></p>}
+      {!loading && !failed && !items.length && (
+        <div className="py-14 text-center">
+          <span className="study-icon material-symbols-outlined">assignment</span>
+          <h3 className="mt-4 font-bold">{filter === "pending" ? "Bạn không còn bài tập nào cần nộp." : filter === "submitted" ? "Chưa có bài đã nộp." : "Chưa có bài được chấm."}</h3>
+          <p className="mt-1">Trong lúc chờ bài mới, hãy ôn lại từ vựng đã học.</p>
+          <Link className="mt-5 inline-block rounded-xl bg-primary px-5 py-3 font-bold text-on-primary" href="/home/student/flashcard">Ôn từ vựng →</Link>
         </div>
       )}
+      </section>
     </div>
   );
 }

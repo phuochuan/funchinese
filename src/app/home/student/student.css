@@ -1,0 +1,285 @@
+.student-space {
+  --surface-container-low: #f5f4f5;
+  --surface-container: #f3f1f2;
+  --surface-container-lowest: white;
+  --on-surface: #282126;
+  --on-surface-variant: #68636a;
+  --study-line: #e7e3e5;
+  --study-soft: #fbebeb;
+  --study-red: #7c0000;
+  color: var(--on-surface);
+  font-size: 14px;
+  .student-bar,
+  aside,
+  aside > div {
+    border-color: var(--study-line);
+  }
+  nav a {
+    min-height: 42px;
+  }
+  nav a[aria-current="page"] {
+    background: #7c0000;
+    color: white;
+  }
+  .student-bar .bg-surface-container {
+    border: 1px solid var(--study-line);
+    border-radius: 10px;
+  }
+  main {
+    scrollbar-gutter: stable;
+  }
+  main .bg-surface-container-lowest.border,
+  .study-card {
+    border: 1px solid var(--study-line);
+    box-shadow: 0 2px 7px #361a2606;
+    border-radius: 16px;
+  }
+  main h1 {
+    letter-spacing: -0.035em;
+  }
+  .study-wrap,
+  .study-dashboard {
+    max-width: 1340px;
+    margin: auto;
+    padding: clamp(16px, 2.2vw, 32px) clamp(16px, 2.2vw, 32px) 90px;
+  }
+  .study-card {
+    background: var(--surface-container-lowest);
+    padding: 20px;
+    min-width: 0;
+  }
+  .study-card p,
+  .study-dashboard > div:first-child:not(.season-banner) p {
+    color: var(--on-surface-variant);
+  }
+  .study-tabs,
+  .study-options {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .study-tabs {
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--surface-container);
+  }
+  .study-tabs button,
+  .study-options button {
+    padding: 8px 13px;
+    border-radius: 9px;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .study-options button {
+    background: var(--surface-container);
+    border: 1px solid transparent;
+  }
+  .study-options button:disabled {
+    opacity: 0.45;
+  }
+  .study-options [aria-pressed="true"] {
+    color: var(--study-red);
+    border-color: currentColor;
+    background: var(--study-soft);
+  }
+  .study-tabs [aria-pressed="true"] {
+    background: var(--surface-container-lowest);
+    color: var(--study-red);
+    box-shadow: 0 1px 4px #3001;
+  }
+  .season-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 85% 50%, transparent 0 165px, #ffdfad21 166px, transparent 167px),
+      linear-gradient(105deg, #7c0000, #ad1e29);
+    border-radius: 16px;
+    color: white;
+    padding: 24px 26px;
+  }
+  .season-banner h1 {
+    font-size: clamp(21px, 2.1vw, 28px);
+    font-weight: 800;
+  }
+  .season-banner strong {
+    color: #ffdfb0;
+    font: 700 36px serif;
+    letter-spacing: 0.17em;
+    white-space: nowrap;
+    margin-right: 6%;
+  }
+  .season-banner p {
+    margin-top: 5px;
+  }
+  .rank-columns,
+  .daily-actions,
+  .study-stats {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
+  }
+  .rank-columns {
+    margin: 16px 0;
+    gap: 22px;
+    align-items: center;
+  }
+  .rank-columns > div + div > div {
+    background: none;
+    border-radius: 0;
+    border: 0;
+    border-bottom: 1px solid var(--study-line);
+    padding-inline: 0;
+  }
+  .my-position {
+    background: linear-gradient(125deg, var(--study-soft), var(--surface-container-lowest));
+    border: 1px solid var(--study-line);
+    padding: 18px;
+    border-radius: 14px;
+    font-size: 13px;
+  }
+  .my-position strong,
+  .my-position > b {
+    color: var(--study-red);
+  }
+  .my-position small {
+    color: var(--on-surface-variant);
+  }
+  progress {
+    width: 100%;
+    height: 8px;
+    display: block;
+    margin: 9px 0;
+    accent-color: var(--study-red);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  progress::-webkit-progress-bar {
+    background: var(--surface-container);
+  }
+  progress::-webkit-progress-value {
+    background: var(--study-red);
+    border-radius: 12px;
+  }
+  .daily-actions > div {
+    display: grid;
+    align-items: center;
+    border-color: var(--study-line);
+    background: var(--surface-container-lowest);
+    padding: 18px;
+  }
+  .study-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .study-stats .study-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 14px;
+    padding: 14px 18px;
+    align-items: center;
+  }
+  .study-icon.material-symbols-outlined {
+    display: inline-grid;
+    place-items: center;
+    background: var(--study-soft);
+    color: var(--study-red);
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    grid-row: 1/3;
+    font-size: 21px;
+  }
+  .study-stats .study-card:nth-child(2) .study-icon {
+    background: #e5f3ed;
+    color: #116849;
+  }
+  .study-stats .study-card:last-child .study-icon {
+    background: #fff4de;
+    color: #946100;
+  }
+  .study-stats p:last-child {
+    grid-row: 1;
+    grid-column: 2;
+    color: var(--on-surface);
+  }
+  .study-stats p {
+    margin: 0;
+  }
+  @media (max-width: 1100px) {
+    .daily-actions {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 760px) {
+    .rank-columns {
+      grid-template-columns: 1fr;
+    }
+    .season-banner strong {
+      display: none;
+    }
+    .study-card {
+      padding: 15px;
+    }
+    .study-stats {
+      gap: 6px;
+    }
+    .study-stats .study-card {
+      display: flex;
+      flex-direction: column;
+      padding: 10px 3px;
+      text-align: center;
+    }
+    .study-stats p:last-child {
+      order: -1;
+    }
+    .study-stats .study-icon {
+      display: none;
+    }
+    .study-tabs button {
+      padding: 7px 10px;
+    }
+    main {
+      scrollbar-gutter: auto;
+    }
+  }
+}
+.dark .student-space {
+  --surface-container-low: #171416;
+  --surface-container: #342e32;
+  --surface-container-lowest: #211d20;
+  --on-surface: #f7f2f2;
+  --on-surface-variant: #c4bbc0;
+  --study-line: #43383e;
+  --study-soft: #49252b;
+  --study-red: #ff99a1;
+}
+.student-space .writing-grid {
+  display: grid;
+  place-items: center;
+  width: 150px;
+  aspect-ratio: 1;
+  font: 100px serif;
+  color: var(--study-red);
+  border: 1px solid var(--study-line);
+  border-radius: 14px;
+  background:
+    linear-gradient(45deg, transparent 49.6%, var(--study-line) 50%, transparent 50.4%),
+    linear-gradient(-45deg, transparent 49.6%, var(--study-line) 50%, transparent 50.4%),
+    linear-gradient(90deg, transparent 49.6%, var(--study-line) 50%, transparent 50.4%),
+    linear-gradient(transparent 49.6%, var(--study-line) 50%, transparent 50.4%);
+}
+.student-settings .bg-surface-container-low {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--study-line);
+}
+.student-settings form {
+  margin-top: 0;
+}
+.student-settings input,
+.student-settings textarea {
+  border-color: var(--study-line);
+  background: var(--surface-container-lowest);
+}

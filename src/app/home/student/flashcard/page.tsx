@@ -126,7 +126,7 @@ function DailyTaskCard({ stats, selection }: { stats: StatsData; selection: Stud
   const masteryPct = stats.masteryPercentage;
 
   return (
-    <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-5 text-white overflow-hidden relative">
+    <div className="bg-gradient-to-br from-[#7c0000] to-[#a91d29] rounded-2xl p-5 text-white overflow-hidden relative">
       <div className="absolute right-0 top-0 text-[7rem] leading-none chinese-text font-bold text-white/[0.03] select-none pointer-events-none">
         学
       </div>
@@ -137,7 +137,7 @@ function DailyTaskCard({ stats, selection }: { stats: StatsData; selection: Stud
         </div>
         <div>
           <h3 className="text-sm font-bold text-white">Phiên học hôm nay</h3>
-          <p className="text-xs text-white/50">
+          <p className="text-xs text-white/85">
             {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
         </div>
@@ -145,27 +145,27 @@ function DailyTaskCard({ stats, selection }: { stats: StatsData; selection: Stud
 
       <div className="grid grid-cols-3 gap-3 mb-5">
         <div className="bg-white/10 rounded-xl p-3 text-center">
-          <div className="text-2xl font-extrabold text-red-400">{overdueCount}</div>
-          <div className="text-[10px] text-white/50 mt-0.5">Đến hạn ôn</div>
+          <div className="text-2xl font-extrabold text-white">{overdueCount}</div>
+          <div className="text-[10px] text-white/85 mt-0.5">Đến hạn ôn</div>
         </div>
         <div className="bg-white/10 rounded-xl p-3 text-center">
-          <div className="text-2xl font-extrabold text-blue-400">{nextNewWords}</div>
-          <div className="text-[10px] text-white/50 mt-0.5">Từ mới phiên này</div>
+          <div className="text-2xl font-extrabold text-white">{nextNewWords}</div>
+          <div className="text-[10px] text-white/85 mt-0.5">Từ mới phiên này</div>
         </div>
         <div className="bg-white/10 rounded-xl p-3 text-center">
-          <div className="text-2xl font-extrabold text-green-400">{masteryPct}%</div>
-          <div className="text-[10px] text-white/50 mt-0.5">Đã thành thạo</div>
+          <div className="text-2xl font-extrabold text-white">{masteryPct}%</div>
+          <div className="text-[10px] text-white/85 mt-0.5">Đã thành thạo</div>
         </div>
       </div>
 
       <div className="mb-5">
-        <div className="flex justify-between text-[10px] text-white/40 mb-1.5">
+        <div className="flex justify-between text-[10px] text-white/85 mb-1.5">
           <span>Mức thành thạo dài hạn</span>
           <span>{stats.totalLearned}/{stats.totalVocab} từ đã review</span>
         </div>
         <div className="h-2 bg-white/10 rounded-full overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-green-400 to-emerald-500 rounded-full transition-all"
+            className="h-full bg-gradient-to-r from-amber-100 to-white rounded-full transition-all"
             style={{ width: `${masteryPct}%` }}
           />
         </div>
@@ -175,7 +175,7 @@ function DailyTaskCard({ stats, selection }: { stats: StatsData; selection: Stud
         <button
           onClick={() => router.push(sessionUrl({ tier: 'overdue' }))}
           disabled={overdueCount === 0}
-          className="flex items-center justify-center gap-2 py-3 bg-red-500 hover:bg-red-400 disabled:bg-white/10 disabled:text-white/40 rounded-xl text-white font-bold text-sm transition-all"
+          className="flex items-center justify-center gap-2 py-3 bg-white !text-[#7c0000] hover:bg-rose-50 disabled:!text-white/60 disabled:bg-white/10 disabled:text-white/85 rounded-xl text-white font-bold text-sm transition-all"
         >
           <Zap className="w-4 h-4" />
           Ôn {overdueCount} từ đến hạn
@@ -183,7 +183,7 @@ function DailyTaskCard({ stats, selection }: { stats: StatsData; selection: Stud
         <button
           onClick={() => router.push(sessionUrl({ tier: 'new' }))}
           disabled={nextNewWords === 0}
-          className="flex items-center justify-center gap-2 py-3 bg-blue-500 hover:bg-blue-400 disabled:bg-white/10 disabled:text-white/40 rounded-xl text-white font-bold text-sm transition-all"
+          className="flex items-center justify-center gap-2 py-3 bg-white/15 border border-white/40 hover:bg-white/25 disabled:bg-white/10 disabled:text-white/85 rounded-xl text-white font-bold text-sm transition-all"
         >
           <BookOpen className="w-4 h-4" />
           Học {nextNewWords} từ mới
@@ -204,7 +204,7 @@ function DailyTaskCard({ stats, selection }: { stats: StatsData; selection: Stud
 
       {newCount > nextNewWords && (
         <div className="flex gap-2 mt-2">
-          <p className="w-full text-center text-xs text-white/50">
+          <p className="w-full text-center text-xs text-white/85">
             Còn {newCount - nextNewWords} từ mới. Mỗi phiên chỉ mở tối đa {stats.newWordsPerSession} từ để tránh quá tải.
           </p>
         </div>
@@ -365,7 +365,7 @@ export default function FlashcardLibrary() {
   return (
     <div className="min-h-screen bg-surface-container">
       <div className="bg-surface-container-lowest border-b border-outline-variant/20 sticky top-0 z-10">
-        <div className="max-w-3xl mx-auto px-6 py-4 flex items-center gap-3">
+        <div className="max-w-[1340px] mx-auto px-6 py-4 flex items-center gap-3">
           <Link href="/home/student" className="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-surface-container transition-colors">
             <ChevronRight className="w-5 h-5 text-on-surface-variant rotate-180" />
           </Link>
@@ -383,7 +383,7 @@ export default function FlashcardLibrary() {
         </div>
       </div>
 
-      <div className="max-w-3xl mx-auto px-6 py-6 space-y-5">
+      <div className="study-wrap grid items-start gap-4 xl:grid-cols-2"><div className="space-y-4 min-w-0">
         <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 p-5">
           <VocabularySetMultiSelect
             id="flashcard-vocabulary-set"
@@ -400,8 +400,10 @@ export default function FlashcardLibrary() {
           />
         </div>
         <DailyTaskCard stats={stats} selection={selection} />
-        {stats.levels.length > 0 && <MemoryBarChart levels={stats.levels} totalLearned={stats.totalLearned} />}
         <HskBreakdown stats={stats} selection={selection} />
+      </div>
+      <div className="space-y-4 min-w-0">
+        {stats.levels.length > 0 && <MemoryBarChart levels={stats.levels} totalLearned={stats.totalLearned} />}
 
         <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 p-4">
           <h3 className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-3">
@@ -448,6 +450,7 @@ export default function FlashcardLibrary() {
             ))}
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

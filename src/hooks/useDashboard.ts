@@ -18,6 +18,7 @@ export interface DashboardData {
     };
   };
   stats: {
+    dueFlashcards: number;
     wordsLearned:      number;
     assignmentsGraded: number;
     quizAvgScore:      number;
@@ -122,7 +123,7 @@ export interface DashboardData {
   }[];
 }
 
-export function useDashboard() {
+export function useDashboard(enabled = true) {
   const [data, setData]       = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState<string | null>(null);
@@ -144,9 +145,9 @@ export function useDashboard() {
       }
     }
 
-    fetchDashboard();
+    if (enabled) fetchDashboard();
     return () => { cancelled = true; };
-  }, [refreshKey]);
+  }, [enabled, refreshKey]);
 
   async function markNotificationRead(notificationId: string) {
     const previousData = data;

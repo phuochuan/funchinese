@@ -352,6 +352,7 @@ export async function GET() {
         levelInfo: getLevelFromXP(user.xp),
       },
       stats: {
+        dueFlashcards,
         wordsLearned:      wordCount,
         assignmentsGraded: assignmentStats._count.id,
         quizAvgScore:      quizAccuracy,

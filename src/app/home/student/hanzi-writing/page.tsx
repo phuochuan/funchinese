@@ -169,12 +169,21 @@ export default function HanziWritingPage() {
   };
 
   if (!started && !loading) return (
-    <div className="mx-auto max-w-2xl px-4 py-12">
-      <div className="rounded-3xl border border-outline-variant/20 bg-surface-container-lowest p-8 text-center shadow-sm">
-        <span className="material-symbols-outlined text-primary" style={{ fontSize: 64 }}>draw</span>
-        <h1 className="mt-3 text-2xl font-extrabold text-on-surface">Luyện viết Hán tự</h1>
-        <p className="mx-auto mt-2 max-w-md text-sm text-on-surface-variant">Viết chữ theo trí nhớ, đúng thứ tự và hướng nét. Mỗi chữ hoàn thành nhận từ 1 đến 2 XP.</p>
-        <button onClick={() => void loadSession()} className="mt-6 rounded-xl bg-primary px-7 py-3 font-bold text-on-primary">Bắt đầu</button>
+    <div className="study-wrap">
+      <h1 className="text-2xl font-bold">Luyện viết Hán tự</h1>
+      <p className="mb-6 text-on-surface-variant">Viết chữ đúng thứ tự và hướng nét.</p>
+      <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+        <section className="study-card">
+          <span className="inline-block rounded-3xl bg-surface-container p-5 text-6xl text-primary" lang="zh">写</span>
+          <h2 className="mt-4 text-xl font-bold">Viết chữ theo trí nhớ</h2>
+          <p className="mt-2">Nhớ mặt chữ qua nghĩa và pinyin. Mỗi chữ hoàn thành nhận từ 1 đến 2 XP.</p>
+          <button onClick={() => void loadSession()} className="mt-6 w-full rounded-xl bg-primary px-7 py-3 font-bold text-on-primary">Bắt đầu luyện viết →</button>
+        </section>
+        <div className="study-card grid place-items-center gap-3 text-center">
+          <span className="writing-grid" lang="zh">汉</span>
+          <b>Viết từng nét, nhớ từng chữ</b>
+          <p>Thả lỏng tay và chú ý đến thứ tự các nét.</p>
+        </div>
       </div>
     </div>
   );

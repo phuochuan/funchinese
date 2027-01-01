@@ -172,7 +172,7 @@ export default function PracticeQuiz() {
 
       {/* ── FOCUS HEADER ── */}
       <div className="bg-surface-container-lowest/80 backdrop-blur-md border-b border-outline-variant/20 flex-shrink-0">
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3">
+        <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3">
 
           {/* Exit */}
           <button
@@ -209,10 +209,10 @@ export default function PracticeQuiz() {
       </div>
 
       <div className="flex-1 overflow-y-auto flex flex-col">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col">
+      <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-6 pb-24 flex-1 flex flex-col">
 
         {/* ── QUESTION CARD ── */}
-        <div className="bg-surface-container-lowest rounded-2xl sm:rounded-3xl p-4 sm:p-8 md:p-10 shadow-sm border border-outline-variant/20 mb-4">
+        <div className="bg-surface-container-lowest rounded-2xl p-4 sm:p-7 shadow-sm border border-outline-variant/20 mb-4">
 
           <div className="text-center mb-6 sm:mb-10">
             {/* IMAGE */}
@@ -252,7 +252,7 @@ export default function PracticeQuiz() {
 
           {/* ── OPTIONS (MULTIPLE CHOICE) ── */}
           {q.type !== 'FILL_BLANK' && (
-            <div className="space-y-2 sm:space-y-3">
+            <div className="grid gap-3 md:grid-cols-2">
               {q.options.map((opt, i) => {
                 const letter = String.fromCharCode(65 + i);
                 const cleanOpt = opt.replace(/^[A-D]\.\s*/, '');
@@ -263,7 +263,7 @@ export default function PracticeQuiz() {
                     key={i}
                     onClick={() => handleSelect(q.id, cleanOpt)}
                     disabled={submitting}
-                    className={`w-full text-left p-3 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl border-2 text-sm sm:text-base md:text-lg transition-all ${
+                    className={`w-full text-left p-3 sm:p-4 md:p-4 rounded-xl border text-sm sm:text-base md:text-lg transition-all ${
                       chosen
                         ? 'border-primary bg-primary/10 font-medium text-on-surface'
                         : 'border-outline-variant hover:border-primary/50 hover:bg-primary/5 text-on-surface'

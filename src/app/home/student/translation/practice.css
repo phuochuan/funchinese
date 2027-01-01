@@ -4,13 +4,11 @@ body:has(.translation-practice .ai-card) [data-chat-state="closed"] {
 }
 
 .translation-practice {
-  --ink: #202124;
-  --muted: #6b7280;
-  --line: #e5e7eb;
-  --green: #7c0000;
-  --green2: #f7eaea;
-  --shadow: 0 10px 35px rgba(20, 20, 30, 0.07);
-  background: #f2f2f7;
+  --ink: var(--on-surface);
+  --muted: var(--on-surface-variant);
+  --line: var(--study-line);
+  --green: var(--study-red);
+  --green2: var(--study-soft);
   color: var(--ink);
   min-height: 100%;
   font-size: 14px;
@@ -54,66 +52,50 @@ body:has(.translation-practice .ai-card) [data-chat-state="closed"] {
     color: var(--muted);
     font-size: 14px;
   }
-  .hero-art {
-    width: 135px;
-    height: 100px;
-    border-radius: 24px;
-    background: #f7eeee;
-    display: grid;
-    place-items: center;
-    font-size: 54px;
-    transform: rotate(2deg);
-  }
-  .section-title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: 30px 0 14px;
-  }
-  .section-title h2 {
-    font-size: 17px;
-    margin: 0;
-    letter-spacing: -0.3px;
-  }
-  .subtle {
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .create-card {
-    background: linear-gradient(115deg, #f7eeee, #ffffff);
-    border: 1px solid #e5e7eb;
-    border-radius: 20px;
-    padding: 22px 24px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 22px;
-  }
+  .section-title,
+  .create-card,
   .create-copy {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
   }
-  .create-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 15px;
-    background: #fff;
-    display: grid;
-    place-items: center;
-    font-size: 23px;
+  .section-title,
+  .create-card {
+    flex-wrap: wrap;
+    justify-content: space-between;
   }
-  .create-card h3 {
-    margin: 0 0 5px;
-    font-size: 16px;
+  .section-title {
+    padding-bottom: 15px;
   }
-  .create-card p {
-    margin: 0;
-    color: #6b7280;
+  .section-title h2 {
+    font-size: 18px;
+  }
+  .create-copy {
+    flex: 1;
+    min-width: min(100%, 260px);
+  }
+  .create-icon,
+  .practice-badge {
+    background: var(--study-soft);
+    color: var(--study-red);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .practice-badge {
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .create-copy p,
+  .subtle {
+    color: var(--muted);
     font-size: 12px;
   }
+  .create-card h3 {
+    font-size: 16px;
+  }
   .primary {
-    background: var(--green);
+    background: #7c0000;
     color: #fff;
     padding: 12px 18px;
     border-radius: 11px;
@@ -123,31 +105,23 @@ body:has(.translation-practice .ai-card) [data-chat-state="closed"] {
   .primary:hover {
     background: #650000;
   }
-  .history {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
   .history-card {
-    background: #fff;
-    border: 1px solid var(--line);
-    border-radius: 15px;
-    padding: 15px 16px;
     display: flex;
     align-items: center;
-    gap: 12px;
-    transition: 0.2s;
+    gap: 14px;
+    width: 100%;
+    border-top: 1px solid var(--line);
+    padding: 15px 2px;
   }
   .history-card:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow);
+    background: var(--surface-container);
   }
   .history-icon {
     width: 38px;
     height: 38px;
     flex: none;
     border-radius: 12px;
-    background: #f7eeee;
+    background: var(--study-soft);
     display: grid;
     place-items: center;
     color: var(--green);
@@ -204,7 +178,7 @@ body:has(.translation-practice .ai-card) [data-chat-state="closed"] {
   .progress-card,
   .task-card,
   .side-card {
-    background: white;
+    background: var(--surface-container-lowest);
     border: 1px solid var(--line);
     border-radius: 17px;
   }
@@ -232,7 +206,7 @@ body:has(.translation-practice .ai-card) [data-chat-state="closed"] {
     display: block;
     width: 0;
     height: 100%;
-    background: var(--green);
+    background: #7c0000;
     border-radius: 10px;
     transition: 0.2s;
   }
@@ -267,7 +241,7 @@ body:has(.translation-practice .ai-card) [data-chat-state="closed"] {
     color: var(--muted);
   }
   .question {
-    background: #f8f8fa;
+    background: var(--surface-container);
     border: 1px solid #ececf1;
     padding: 13px 15px;
     border-radius: 11px;
@@ -291,14 +265,14 @@ body:has(.translation-practice .ai-card) [data-chat-state="closed"] {
     padding: 13px 14px;
     resize: vertical;
     outline: none;
-    background: #fff;
+    background: var(--surface-container-lowest);
     color: var(--ink);
     font-size: 15px;
     transition: 0.2s;
   }
   .answer:focus {
     border-color: #a64b4b;
-    box-shadow: 0 0 0 3px #f7eeee;
+    box-shadow: 0 0 0 3px var(--study-soft);
   }
   .answer::placeholder {
     color: #9ca3af;
@@ -311,7 +285,7 @@ body:has(.translation-practice .ai-card) [data-chat-state="closed"] {
     margin-top: 17px;
   }
   .secondary {
-    background: #fff;
+    background: var(--surface-container-lowest);
     border: 1px solid var(--line);
     color: #66746d;
     padding: 11px 16px;
@@ -353,7 +327,7 @@ body:has(.translation-practice .ai-card) [data-chat-state="closed"] {
     width: 25px;
     height: 25px;
     border-radius: 8px;
-    background: #f7eeee;
+    background: var(--study-soft);
     color: var(--green);
     display: grid;
     place-items: center;
@@ -361,7 +335,7 @@ body:has(.translation-practice .ai-card) [data-chat-state="closed"] {
     font-weight: 800;
   }
   .ai-card {
-    background: #f7eeee;
+    background: var(--study-soft);
     border: 1px solid #eadada;
     border-radius: 15px;
     padding: 15px;
@@ -376,12 +350,12 @@ body:has(.translation-practice .ai-card) [data-chat-state="closed"] {
   }
   .ai-card p {
     font-size: 11px;
-    color: #6b7280;
+    color: var(--muted);
     line-height: 1.55;
     margin: 0 0 12px;
   }
   .ai-card button {
-    background: white;
+    background: var(--surface-container-lowest);
     border: 1px solid #eadada;
     border-radius: 9px;
     padding: 8px 10px;
@@ -418,7 +392,7 @@ body:has(.translation-practice .ai-card) [data-chat-state="closed"] {
     font-weight: 800;
   }
   .step-dots span.current {
-    background: var(--green);
+    background: #7c0000;
     color: #fff;
   }
   .step-dots span.done {
@@ -445,34 +419,13 @@ body:has(.translation-practice .ai-card) [data-chat-state="closed"] {
   .create-icon {
     flex: none;
   }
-  .directions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 10px;
-  }
-  .directions button {
-    border: 1px solid var(--line);
-    padding: 5px 10px;
-    background: white;
-    border-radius: 9px;
-    font-weight: 600;
-    font-size: 12px;
-  }
-  .directions [aria-pressed="true"] {
-    border-color: var(--green);
-    color: var(--green);
-    background: var(--green2);
-  }
   @container (max-width:800px) {
-    .history,
     .work-layout {
       grid-template-columns: 1fr;
     }
   }
   @container (max-width:580px) {
-    .hero-art,
-    .section-title .subtle,
+    .practice-badge,
     .create-icon {
       display: none;
     }

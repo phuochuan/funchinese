@@ -24,102 +24,40 @@ function Skeleton({ className = "" }: { className?: string }) {
   return <div className={`animate-pulse bg-surface-container rounded-lg ${className}`} />;
 }
 
-// ─── Sidebar (desktop only) ───────────────────────────────────────────────────
-
-
-// ─── Bottom nav (mobile only) ─────────────────────────────────────────────────
-
-
-// ─── Topbar ───────────────────────────────────────────────────────────────────
-
-
-// ─── Welcome Banner ───────────────────────────────────────────────────────────
-function WelcomeBanner({ data }: { data: DashboardData | null }) {
-  const xpEarned = data?.xpToday.earned ?? 0;
-  const xpGoal   = data?.xpToday.goal   ?? 50;
-  const pct      = Math.min(Math.round((xpEarned / xpGoal) * 100), 100);
-  const streak   = data?.user.streakDays ?? 0;
-
-  const greeting = () => {
-    const h = new Date().getHours();
-    if (h < 12) return "buổi sáng";
-    if (h < 18) return "buổi chiều";
-    return "buổi tối";
-  };
-
-  return (
-    <div className="bg-gradient-to-br from-primary/10 to-primary/5 rounded-2xl p-5 md:p-6 flex flex-col lg:flex-row gap-5 overflow-hidden relative border border-primary/15">
-      {/* <div className="absolute right-32 top-0 text-[8rem] md:text-[10rem] chinese-text font-bold text-primary/[0.06] leading-none select-none pointer-events-none">学</div> */}
-
-      <div className="flex-1">
-        {data ? (
-          <>
-            <h2 className="text-lg md:text-xl font-extrabold text-primary mb-1">
-              Chào {greeting()}, {data.user.name.split(" ").pop()}! 👋
-            </h2>
-            <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed mb-4 max-w-sm">
-              {pct >= 100
-                ? `Tuyệt vời! Bạn đã đạt mục tiêu hôm nay. Chuỗi ${streak} ngày đang tiến!`
-                : `Bạn đã hoàn thành ${pct}% mục tiêu hàng ngày. Chỉ còn một chút nữa để giữ chuỗi ${streak} ngày!`}
-            </p>
-          </>
-        ) : (
-          <>
-            <Skeleton className="h-6 w-48 mb-2" />
-            <Skeleton className="h-4 w-full max-w-xs mb-4" />
-          </>
-        )}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-semibold text-on-surface-variant">XP hôm nay</span>
-            <span className="text-xs font-bold text-primary">{xpEarned} / {xpGoal} XP</span>
-          </div>
-          <div className="h-2 bg-primary/10 rounded-full overflow-hidden">
-            <div className="h-full bg-primary rounded-full transition-all duration-700" style={{ width: `${pct}%` }} />
-          </div>
-        </div>
-      </div>
-
-      {/* Continue lesson — full width on mobile, fixed width on lg */}
-      {/* <div className="bg-white rounded-xl p-4 md:p-5 lg:w-60 flex-shrink-0 border border-outline-variant/20 shadow-sm">
-        <p className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2">Tiếp tục học tập</p>
-        {lesson ? (
-          <>
-            <h3 className="font-bold text-on-surface mb-1 text-sm line-clamp-2">{lesson.title}</h3>
-            {lesson.titleChinese && (
-              <p className="chinese-text text-xl text-primary mb-0.5">{lesson.titleChinese}</p>
-            )}
-            {lesson.pinyin && (
-              <p className="text-xs text-on-surface-variant mb-3">{lesson.pinyin}</p>
-            )}
-            <Link href={`/home/student/lessons/${lesson.id}`}
-              className="flex items-center justify-center gap-2 w-full bg-primary text-on-primary font-bold text-sm py-2.5 rounded-xl hover:opacity-90 transition-all">
-              Học ngay
-              <span className="material-symbols-outlined" style={{ fontSize: 16 }}>arrow_forward</span>
-            </Link>
-          </>
-        ) : data ? (
-          <div className="text-center py-3">
-            <p className="text-sm text-on-surface-variant mb-3">Bạn chưa có bài đang học nào nha.</p>
-            <Link href="/home/student/courses"
-              className="inline-flex items-center gap-1 bg-primary text-on-primary font-bold text-xs py-2 px-4 rounded-xl hover:opacity-90 transition-all">
-              Bắt đầu học
-              <span className="material-symbols-outlined" style={{ fontSize: 14 }}>arrow_forward</span>
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-32" />
-            <Skeleton className="h-8 w-20" />
-            <Skeleton className="h-9 w-full mt-2" />
-          </div>
-        )}
-      </div> */}
+function Greeting({data}: {data: DashboardData | null}) {
+  if (!data) return <Skeleton className="h-20" />;
+  const now = new Date();
+  const timeZone = "Asia/Ho_Chi_Minh";
+  const date = now.toLocaleDateString("sv-SE", {timeZone});
+  const tet = date >= "2027-02-07" && date <= "2027-02-28";
+  if (tet || date.startsWith("2027-01-")) return (
+    <div className="season-banner">
+      <div><h1>{tet ? "Chúc mừng năm mới Đinh Mùi 2027!" : "Happy New Year 2027!"}</h1>
+      <p>{tet ? "An khang thịnh vượng, học hành tấn tới!" : "Chúc bạn một năm mới học tập vui vẻ, tiến bộ mỗi ngày!"}</p></div>
+      <strong lang="zh">{tet ? "丁未新春" : "新年快乐"}</strong>
     </div>
   );
+  const hour = Number(now.toLocaleString("en-GB",{timeZone,hour:"2-digit",hourCycle:"h23"}));
+  return <div className="flex flex-wrap items-center justify-between gap-2">
+    <div><h1 className="text-2xl font-bold">Chào buổi {hour<12?"sáng":hour<18?"chiều":"tối"}, {data.user.name.split(" ").pop()}! 👋</h1>
+    <p>Hôm nay lại là một cơ hội để tiến bộ.</p></div>
+    <span>{now.toLocaleDateString("vi-VN",{timeZone,dateStyle:"full"})}</span>
+  </div>;
 }
 
-// ─── Today Focus ──────────────────────────────────────────────────────────────
+function DailyGoal({data}: {data: DashboardData | null}) {
+  const {earned, goal} = data?.xpToday ?? {earned:0,goal:50};
+  return <section className="study-card flex items-center justify-between gap-4">
+    <div><span className="study-icon material-symbols-outlined">local_fire_department</span>
+      <h2 className="mt-2 font-bold">Mục tiêu hôm nay</h2>
+      <p className="text-xs">Chuỗi {data?.user.streakDays ?? 0} ngày</p>
+    </div>
+    <div className="flex-1"><div className="flex flex-wrap justify-between gap-1 text-xs"><span>XP hôm nay</span><b>{earned} / {goal} XP</b></div>
+      <progress aria-label="XP hôm nay" value={earned} max={goal || 1} />
+    </div>
+  </section>;
+}
+
 function TodayFocusCard({ data }: { data: DashboardData | null }) {
   if (!data) {
     return (
@@ -207,18 +145,16 @@ function TodayFocusCard({ data }: { data: DashboardData | null }) {
 // ─── Stats ────────────────────────────────────────────────────────────────────
 function StatsRow({ data }: { data: DashboardData | null }) {
   const stats = [
-    { icon: "military_tech", label: "Tổng XP tích lũy", value: data?.user.xp.toLocaleString("vi-VN"),                 color: "text-secondary"  },
     { icon: "translate",   label: "Từ đã học",    value: data?.stats.wordsLearned.toLocaleString("vi-VN"),    color: "text-primary"    },
     { icon: "task_alt",    label: "Bài tập xong", value: data?.stats.assignmentsGraded,                       color: "text-secondary"  },
     { icon: "quiz",        label: "Điểm quiz TB", value: data?.stats.quizAvgScore,                            color: "text-tertiary"   },
-    { icon: "leaderboard", label: "Hạng tổng",    value: data ? `#${data.stats.leaderboardRank} / ${data.stats.leaderboardTotal}` : undefined, color: "text-on-surface" },
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 md:gap-4">
+    <div className="study-stats">
       {stats.map((s) => (
-        <div key={s.label} className="bg-surface-container-lowest rounded-2xl p-4 md:p-5 border border-outline-variant/10">
-          <span className={`material-symbols-outlined ${s.color} mb-2 md:mb-3 block`} style={{ fontSize: 22 }}>{s.icon}</span>
+        <div key={s.label} className="study-card">
+          <span className={`study-icon material-symbols-outlined ${s.color}`} style={{ fontSize: 22 }}>{s.icon}</span>
           <p className="text-xs text-on-surface-variant mb-1">{s.label}</p>
           {s.value !== undefined
             ? <p className="text-xl md:text-2xl font-extrabold text-on-surface">{s.value}</p>
@@ -230,7 +166,7 @@ function StatsRow({ data }: { data: DashboardData | null }) {
 }
 
 // ─── Leaderboard ─────────────────────────────────────────────────────────────
-type LeaderboardEntry = DashboardData["leaderboard"]["top"][number];
+type LeaderboardEntry = DashboardData["leaderboard"]["top"][number] | NonNullable<DashboardData["classLeaderboard"]>["top"][number];
 
 function getInitial(name: string) {
   return name.trim().split(/\s+/).pop()?.[0]?.toUpperCase() ?? "?";
@@ -267,13 +203,14 @@ function LeaderboardRow({ entry, compact = false }: { entry: LeaderboardEntry; c
       </div>
       <div className="text-right flex-shrink-0">
         <p className="text-sm font-extrabold text-on-surface">{entry.xp.toLocaleString("vi-VN")} XP</p>
-        <p className="text-[11px] font-bold text-secondary">+{entry.xpToday.toLocaleString("vi-VN")} hôm nay</p>
+        {"xpToday" in entry && <p className="text-[11px] font-bold text-secondary">+{entry.xpToday.toLocaleString("vi-VN")} hôm nay</p>}
       </div>
     </div>
   );
 }
 
 function LeaderboardSection({ data, onUpdated }: { data: DashboardData | null; onUpdated: () => void }) {
+  const [byClass, setByClass] = useState(false);
   const [nickname, setNickname] = useState("");
   const [saving, setSaving] = useState(false);
   const [preferenceError, setPreferenceError] = useState("");
@@ -311,20 +248,42 @@ function LeaderboardSection({ data, onUpdated }: { data: DashboardData | null; o
     );
   }
 
-  const { top, me, currentUserInTop } = data.leaderboard;
-
-  return (
-    <div className="bg-surface-container-lowest rounded-2xl p-5 md:p-6 border border-outline-variant/10">
-      <div className="flex items-center justify-between gap-3 mb-4">
-        <div>
-          <h3 className="font-bold text-on-surface">Bảng xếp hạng</h3>
-          <p className="text-xs text-on-surface-variant mt-0.5">Top 3 theo tổng XP.</p>
+  const group = data.classLeaderboard;
+  const selected = byClass ? group : null;
+  const board = selected ?? data.leaderboard;
+  const total = selected?.memberCount ?? data.stats.leaderboardTotal;
+  const rank = board.me?.rank ?? (selected ? "—" : data.stats.leaderboardRank);
+  const xp = board.me?.xp ?? (selected ? 0 : data.user.xp);
+  return <section className="study-card">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div><h2 className="text-lg font-bold">🏆 Bảng xếp hạng</h2><p className="text-xs">Vị trí của bạn và 3 học viên dẫn đầu</p></div>
+      {group && <div className="study-tabs">
+        <button aria-pressed={!byClass} onClick={()=>setByClass(false)}>Toàn hệ thống</button>
+        <button aria-pressed={byClass} onClick={()=>setByClass(true)}>{group.hskLevel.replace("HSK","HSK ")}</button>
+      </div>}
+    </div>
+    <div className="rank-columns">
+      <div className="my-position">
+        <b className="text-xs uppercase tracking-widest">Vị trí của bạn</b>
+        <div className="my-3 flex flex-wrap items-center justify-between gap-2">
+          <strong className="text-4xl">#{rank}<small className="text-sm"> / {total}</small></strong>
+          <b className="text-2xl">{xp.toLocaleString("vi-VN")} <small className="text-xs">XP</small></b>
         </div>
-        <span className="material-symbols-outlined text-primary" style={{ fontSize: 22, fontVariationSettings: "'FILL' 1" }}>
-          leaderboard
-        </span>
+        {selected ? <p>XP từ khi tham gia lớp · {selected.classCount} lớp {selected.hskLevel}</p> :
+          <><p>#{data.stats.leaderboardRank} toàn hệ thống {group?.me && ` · #${group.me.rank} ${group.hskLevel}`}</p>
+          {!data.leaderboard.eligible && <div className="mt-3">
+            <div className="flex justify-between"><span>Điều kiện lên bảng xếp hạng</span><b>{xp} / 101 XP</b></div>
+            <progress aria-label="Điều kiện lên bảng xếp hạng" value={xp} max={101}/>
+            <p>Cần thêm {101-xp} XP để hiển thị trên bảng xếp hạng.</p>
+          </div>}</>}
       </div>
-
+      <div className="min-w-0"><h3 className="font-bold">Top 3 {selected?.hskLevel ?? "toàn hệ thống"}</h3>
+        {board.top.length === 0 && <p className="py-8 text-center">Chưa có học viên đủ điều kiện.</p>}
+        {board.top.slice(0,3).map(entry=><LeaderboardRow key={"id" in entry ? entry.id : entry.memberId} entry={entry}/>)}
+      </div>
+    </div>
+    <details className="border-t border-outline-variant/20 pt-3">
+      <summary className="cursor-pointer text-sm font-bold text-primary">Thiết lập nickname trên bảng xếp hạng</summary>
       <div className="mb-4 rounded-2xl border border-primary/15 bg-primary/5 p-4">
         <p className="text-sm font-bold text-on-surface">
           {data.leaderboard.hasNickname
@@ -366,103 +325,10 @@ function LeaderboardSection({ data, onUpdated }: { data: DashboardData | null; o
         {preferenceError && <p className="mt-2 text-xs font-semibold text-error">{preferenceError}</p>}
       </div>
 
-      {top.length === 0 ? (
-        <div className="text-center py-8">
-          <span className="material-symbols-outlined text-4xl text-on-surface-variant/30 block mb-2">leaderboard</span>
-          <p className="text-sm text-on-surface-variant">Chưa có dữ liệu xếp hạng nha.</p>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {top.map((entry) => (
-            <LeaderboardRow key={entry.id} entry={entry} />
-          ))}
-        </div>
-      )}
-
-      {!currentUserInTop && me && (
-        <div className="mt-4 pt-4 border-t border-outline-variant/10">
-          <p className="text-xs font-bold text-on-surface-variant uppercase mb-2">Vị trí của bạn</p>
-          <LeaderboardRow entry={me} compact />
-        </div>
-      )}
-    </div>
-  );
+    </details>
+  </section>;
 }
 
-function ClassLeaderboardSection({ data }: { data: DashboardData | null }) {
-  if (!data) return <Skeleton className="h-48 w-full" />;
-  if (!data.classLeaderboard) return null;
-
-  const board = data.classLeaderboard;
-  const levelLabel = board.hskLevel.replace("HSK", "HSK ");
-
-  return (
-    <div className="bg-surface-container-lowest rounded-2xl p-5 md:p-6 border border-outline-variant/10">
-      <div className="flex items-center justify-between gap-3 mb-4">
-        <div>
-          <h3 className="font-bold text-on-surface">Bảng xếp hạng {levelLabel}</h3>
-          <p className="text-xs text-on-surface-variant mt-0.5">
-            Xếp hạng chung {board.classCount} lớp {levelLabel} · XP kiếm được từ khi tham gia lớp
-          </p>
-        </div>
-        <span className="material-symbols-outlined text-secondary" style={{ fontSize: 22 }}>groups</span>
-      </div>
-
-      {board.me && (
-        <div className="mb-4 grid grid-cols-2 gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Hạng của bạn</p>
-            <p className="mt-1 text-xl font-extrabold text-primary">
-              #{board.me.rank}
-              <span className="ml-1 text-xs font-semibold text-on-surface-variant">/ {board.memberCount}</span>
-            </p>
-          </div>
-          <div className="border-l border-outline-variant/20 pl-3">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">XP tại {levelLabel}</p>
-            <p className="mt-1 text-xl font-extrabold text-on-surface">
-              {board.me.xp.toLocaleString("vi-VN")} <span className="text-xs text-secondary">XP</span>
-            </p>
-          </div>
-        </div>
-      )}
-
-      <p className="mb-2 text-xs font-bold uppercase tracking-wide text-on-surface-variant">Top 3 {levelLabel}</p>
-      <div className="space-y-2">
-        {board.top.length === 0 && (
-          <p className="py-6 text-center text-sm text-on-surface-variant">
-            Chưa có học viên nào đủ điều kiện vào Top 3 nha.
-          </p>
-        )}
-        {board.top.map((entry) => (
-          <div key={entry.userId} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${
-            entry.isCurrentUser ? "bg-primary/10 border border-primary/20" : "bg-surface-container/60"
-          }`}>
-            <div className="w-9 h-9 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center text-sm font-extrabold">
-              #{entry.rank}
-            </div>
-            <div className="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center flex-shrink-0 overflow-hidden text-sm font-bold">
-              {entry.image
-                ? <img src={appResourceUrl(entry.image)} alt={`Ảnh đại diện ${entry.name}`} className="w-full h-full object-cover" />
-                : getInitial(entry.name)}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <p className="text-sm font-bold text-on-surface truncate">
-                  {entry.name}{entry.isCurrentUser ? " · Bạn" : ""}
-                </p>
-                <LevelIcon level={entry.level} size={17} />
-              </div>
-              <p className="text-[11px] text-on-surface-variant">Chuỗi {entry.streakDays} ngày</p>
-            </div>
-            <p className="text-sm font-extrabold text-on-surface">{entry.xp.toLocaleString("vi-VN")} XP</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ─── Calendar ─────────────────────────────────────────────────────────────────
 function CalendarSection({ data }: { data: DashboardData | null }) {
   const now     = new Date();
   const year    = now.getFullYear();
@@ -734,14 +600,13 @@ export default function StudentDashboard() {
   }
 
     return (
-    <div className="p-4 md:p-6 space-y-4 md:space-y-6">
-      <WelcomeBanner data={data} />
-      <TodayFocusCard data={data} />
-      <StatsRow data={data} />
+    <div className="study-dashboard space-y-4">
+      <Greeting data={data}/>
       <LeaderboardSection data={data} onUpdated={refetch} />
-      <ClassLeaderboardSection data={data} />
-      <FlashcardSection />
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
+      <div className="daily-actions"><DailyGoal data={data}/><TodayFocusCard data={data}/></div>
+      <StatsRow data={data}/>
+      <div className="grid gap-4 xl:grid-cols-2">
+        <FlashcardSection/>
         <CalendarSection data={data} />
         <UpcomingAssignments data={data} />
       </div>

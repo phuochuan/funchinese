@@ -97,9 +97,9 @@ export default function PracticeSetup() {
   };
 
   return (
-    <div className="min-h-screen bg-surface-container pb-12">
-      <div className="max-w-5xl mx-auto px-6 pt-8">
-        <div className="flex justify-between items-center mb-10">
+    <div className="quiz-setup pb-12">
+      <div className="study-wrap">
+        <div className="flex justify-between items-center gap-4 flex-wrap mb-5">
           <div>
             <h1 className="text-3xl font-bold text-on-surface">Quiz cá nhân hóa</h1>
             <p className="text-on-surface-variant">
@@ -118,25 +118,10 @@ export default function PracticeSetup() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-5">
-            <div className="bg-surface-container-lowest rounded-3xl p-8 shadow-sm border border-outline-variant/20">
-              <div className="text-center mb-6">
-                <div className="inline-block bg-primary/10 text-primary text-xs font-medium px-3 py-1 rounded-full mb-3">
-                  CLASS-BASED PRACTICE
-                </div>
-                <div className="text-8xl mb-4 chinese-text">学</div>
-                <div className="text-2xl font-semibold text-on-surface">Theo tiến độ lớp</div>
-                <p className="text-on-surface-variant mt-2">
-                  Giáo viên đánh dấu bài đã dạy, hệ thống tự mở từ vựng và quiz tương ứng cho học sinh.
-                </p>
-              </div>
-            </div>
-          </div>
-
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div className="lg:col-span-7 space-y-8">
-            <div className="bg-surface-container-lowest rounded-3xl p-8 shadow-sm border border-outline-variant/20">
-              <h2 className="text-2xl font-bold text-on-surface mb-6">Thiết lập buổi luyện tập</h2>
+            <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-sm border border-outline-variant/20">
+              <h2 className="text-lg font-bold text-on-surface mb-6">Thiết lập buổi luyện tập</h2>
 
               <div className="mb-8">
                 <VocabularySetMultiSelect
@@ -175,14 +160,15 @@ export default function PracticeSetup() {
                   {[5, 10, 15].map((min) => (
                     <button
                       key={min}
+                      aria-pressed={duration === min}
                       onClick={() => setDuration(min)}
-                      className={`py-6 rounded-2xl font-semibold text-lg transition-all ${
+                      className={`py-3 rounded-xl border font-bold text-2xl transition-all ${
                         duration === min
-                          ? 'bg-primary text-on-primary shadow-lg scale-105'
-                          : 'bg-surface-container hover:bg-surface-container-high text-on-surface'
+                          ? 'bg-primary/10 border-primary text-primary'
+                          : 'border-transparent bg-surface-container hover:bg-surface-container-high text-on-surface'
                       }`}
                     >
-                      {min} phút
+                      {min}<span className="block text-xs">phút</span>
                     </button>
                   ))}
                 </div>
@@ -191,24 +177,36 @@ export default function PracticeSetup() {
               <button
                 onClick={startPractice}
                 disabled={loading || !canStart}
-                className="w-full bg-primary hover:brightness-110 disabled:opacity-50 text-on-primary font-semibold py-4 rounded-2xl text-lg flex items-center justify-center gap-3 transition"
+                className="w-full bg-primary hover:brightness-110 disabled:opacity-50 text-on-primary font-semibold py-3 rounded-xl text-sm flex items-center justify-center gap-3 transition"
               >
                 {loading ? 'Đang chuẩn bị...' : canStart ? 'Bắt đầu luyện tập →' : 'Chưa có dữ liệu để luyện'}
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="bg-surface-container-lowest rounded-2xl p-6 border border-outline-variant/20">
-                <div className="text-4xl font-bold text-secondary">{access?.classCount ?? 0}</div>
-                <div className="text-sm text-on-surface-variant">lớp đang theo học</div>
+          </div>
+          <div className="lg:col-span-5">
+            <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-sm border border-outline-variant/20">
+              <div className="text-center mb-6">
+
+                <div className="inline-block rounded-3xl bg-primary/10 text-primary p-5 text-6xl mb-4 chinese-text">学</div>
+                <div className="text-lg font-semibold text-on-surface">Theo tiến độ lớp</div>
+                <p className="text-sm text-on-surface-variant mt-2">
+                  Giáo viên đánh dấu bài đã dạy, hệ thống tự mở từ vựng và quiz tương ứng cho học sinh.
+                </p>
+              </div>
+            <div className="text-center grid grid-cols-3 gap-2"><div className="rounded-xl p-2 bg-surface-container"><b className="text-xl text-primary">{selectedWordCount}</b><p className="text-xs">Từ đã mở</p></div>              <div className="bg-surface-container rounded-xl p-2">
+                <div className="text-xl font-bold text-secondary">{access?.classCount ?? 0}</div>
+                <div className="text-xs text-on-surface-variant">lớp đang theo học</div>
               </div>
 
-              <div className="bg-surface-container-lowest rounded-2xl p-6 border border-outline-variant/20">
-                <div className="text-4xl font-bold text-primary">{access?.taughtLessonCount ?? 0}</div>
-                <div className="text-sm text-on-surface-variant">bài đã mở từ vựng</div>
+              <div className="bg-surface-container rounded-xl p-2">
+                <div className="text-xl font-bold text-primary">{access?.taughtLessonCount ?? 0}</div>
+                <div className="text-xs text-on-surface-variant">bài đã mở từ vựng</div>
               </div>
             </div>
+            </div>
           </div>
+
         </div>
       </div>
     </div>

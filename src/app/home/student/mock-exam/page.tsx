@@ -21,12 +21,12 @@ export default function MockExamPage() {
   }, []);
 
   return (
-    <div className="min-h-full bg-surface-container px-4 py-8 sm:px-6">
-      <div className="mx-auto max-w-5xl">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">模拟考试</p>
+    <div className="study-wrap">
+      <div>
         <h1 className="mt-2 text-3xl font-extrabold text-on-surface">Luyện đề HSK</h1>
-        <p className="mt-2 text-on-surface-variant">Luyện 听力 · 阅读 · 书写 theo đề đã được giáo viên kiểm duyệt.</p>
-        {level && <div className="mt-6 inline-flex rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-on-primary">Cấp lớp hiện tại: {level.replace("HSK", "HSK ")}</div>}
+        <p className="mt-2 text-on-surface-variant">Luyện nghe, đọc và viết theo đề đã được giáo viên kiểm duyệt.</p>
+        <div className="study-card mt-5">
+        <h2 className="text-lg font-bold">Đề thi {level?.replace("HSK","HSK ")} · {exams.length} đề</h2>
         {error && <div className="mt-5 rounded-xl bg-error-container p-4 text-on-error-container">{error}</div>}
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {loading ? <p className="text-on-surface-variant">Đang tải đề...</p> : exams.map((exam) => (
@@ -39,7 +39,10 @@ export default function MockExamPage() {
               <Link href={`/home/student/mock-exam/${exam.id}`} className="mt-5 inline-flex rounded-xl bg-primary px-5 py-3 text-sm font-bold text-on-primary">{exam.latestAttempt?.status === "IN_PROGRESS" ? "Tiếp tục" : "Bắt đầu"}</Link>
             </div>
           ))}
-          {!loading && exams.length === 0 && <div className="col-span-full rounded-2xl border border-dashed border-outline-variant p-10 text-center text-on-surface-variant">{level ? `Chưa có đề ${level.replace("HSK", "HSK ")} được publish.` : "Bạn chưa tham gia lớp HSK đang hoạt động có gắn khóa học."}</div>}
+          {!loading && exams.length === 0 && <div className="col-span-full rounded-2xl py-16 text-center text-on-surface-variant">{level ? `Chưa có đề ${level.replace("HSK", "HSK ")} được công bố.` : "Bạn chưa tham gia lớp HSK đang hoạt động có gắn khóa học."}
+            <div><Link href="/home/student/quiz" className="mt-5 inline-block rounded-xl bg-primary px-5 py-3 font-bold text-on-primary">Luyện Quiz theo lớp →</Link></div>
+          </div>}
+        </div>
         </div>
       </div>
     </div>

@@ -107,6 +107,7 @@ function FeedbackView({ item }: { item: Feedback & { score: number } }) {
 
 export default function TranslationPage() {
   const [overview, setOverview] = useState<Overview | null>(null);
+  const [filter, setFilter] = useState<"all" | "active" | "done">("all");
   const [direction, setDirection] = useState<Direction>("vi-zh");
   const [session, setSession] = useState<PublicSession | null>(null);
   const [submission, setSubmission] = useState<Submission>(emptySubmission);
@@ -263,6 +264,7 @@ export default function TranslationPage() {
     finally { setBusy(false); setOperation(null); }
   }
 
+  const history = overview?.history.items.filter(item => filter === "all" || (item.status === "translation_done") === (filter === "done")) ?? [];
   const completed = session?.status === "translation_done";
   const waiting = !!operation || !!generatingId || !!gradingId;
   const locked = busy || waiting;
@@ -310,23 +312,13 @@ export default function TranslationPage() {
         {!session && overview && (
           <>
             <header className="hero">
-              <div>
-                <div className="eyebrow">Việt ↔ Trung {overview.profile && `· ${overview.profile.level}`}</div>
-                <h1>Luyện dịch & viết ✨</h1>
-                <p>Rèn cách diễn đạt tự nhiên qua từng câu, từng đoạn văn.</p>
-              </div>
-              <div className="hero-art" aria-hidden>
-                📚
-              </div>
+              <div><h1>Luyện dịch & viết</h1><p>Rèn cách diễn đạt tự nhiên qua từng câu, từng đoạn văn.</p></div>
+              <span className="practice-badge">{directionLabel(direction)} {overview.profile?.level}</span>
             </header>
-            <div className="section-title">
-              <h2>Bắt đầu buổi học</h2>
-              <span className="subtle">Một chút mỗi ngày là đủ tốt rồi!</span>
-            </div>
-            <section className="create-card">
+            <section className="study-card create-card">
               <div className="create-copy">
                 <div className="create-icon" aria-hidden>
-                  ✍️
+                  <span className="material-symbols-outlined">edit_note</span>
                 </div>
                 <div>
                   <h3>Bài luyện mới</h3>
@@ -336,7 +328,9 @@ export default function TranslationPage() {
                       : "Bạn cần tham gia lớp đang học có cấp HSK và có bài đã mở để bắt đầu."}
                   </p>
                   <p className="mt-1">3 câu ngắn · 1 đoạn văn · 1 bài viết tùy chọn</p>
-                  <div className="directions" role="group" aria-label="Chọn chiều dịch">
+                </div>
+              </div>
+                  <div className="study-tabs" role="group" aria-label="Chọn chiều dịch">
                     {(["vi-zh", "zh-vi"] as const).map((value) => (
                       <button
                         key={value}
@@ -348,21 +342,21 @@ export default function TranslationPage() {
                       </button>
                     ))}
                   </div>
-                </div>
-              </div>
               <button className="primary" disabled={locked || !overview.profile} onClick={start}>
                 Tạo bài luyện →
               </button>
             </section>
+            <section className="study-card mt-4">
             <div className="section-title">
-              <h2>Lịch sử luyện tập</h2>
-              <span className="subtle">{overview.history.items.length} bài gần đây</span>
+              <div><h2>Lịch sử luyện tập</h2><span className="subtle">{history.length} bài đã tải</span></div>
+              <div className="study-tabs" role="group" aria-label="Lọc lịch sử">
+                {([["all","Tất cả"],["active","Đang làm"],["done","Đã chấm"]] as const).map(([key,label]) =>
+                  <button key={key} aria-pressed={filter === key} onClick={()=>setFilter(key)}>{label}</button>)}
+              </div>
             </div>
-            {!overview.history.items.length && (
-              <p>Chưa có bài luyện. Bắt đầu với hướng dịch bạn muốn luyện nhé.</p>
-            )}
+            {!history.length && <p className="py-5">Chưa có bài luyện trong danh sách này.</p>}
             <div className="history">
-              {overview.history.items.map((item) => (
+              {history.map((item) => (
                 <button
                   className="history-card"
                   key={item.id}
@@ -384,6 +378,7 @@ export default function TranslationPage() {
                       })}
                     </small>
                   </span>
+                  <span className="practice-badge">{item.status === "translation_done" ? "Đã chấm" : item.status === "translation_grading" ? "Đang chấm" : "Đang làm"}</span>
                   <span className="link">
                     {item.status === "translation_done"
                       ? `${item.score}/100 · Xem bài`
@@ -408,6 +403,7 @@ export default function TranslationPage() {
                 Xem thêm bài luyện
               </button>
             )}
+            </section>
           </>
         )}
 
