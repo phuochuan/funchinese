@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "FunChinese",
+    "slug": "funchinese",
+    "scheme": "funchinese",
+    "version": "0.1.0",
+    "platforms": ["android", "ios"],
+    "plugins": ["expo-router"],
+    "ios": { "bundleIdentifier": "vn.io.funchinese.student" },
+    "android": { "package": "vn.io.funchinese.student" }
+  }
+}
