@@ -26,8 +26,10 @@ function newConversationId() {
   return crypto.randomUUID().replace(/-/g, "");
 }
 
-export default function AIChatWidget() {
-  const [open, setOpen] = useState(false);
+export default function AIChatWidget({ open, setOpen }: {
+  open: boolean;
+  setOpen: React.Dispatch<React.SetStateAction<boolean>>;
+}) {
   const [messages, setMessages] = useState<Message[]>([welcomeMessage]);
   const [conversationId, setConversationId] = useState("");
   const [input, setInput] = useState("");
@@ -192,7 +194,7 @@ export default function AIChatWidget() {
     window.setTimeout(() => { dragRef.current = null; }, 0);
   }
 
-  if (hidden) return null;
+  if (hidden && !open) return null;
 
   const launcherLeft = position?.left ?? viewport.width - (viewport.width >= 640 ? 24 : 12) - 88;
   const launcherTop = position?.top ?? viewport.height - (viewport.width >= 640 ? 24 : 80) - 112;
@@ -212,6 +214,7 @@ export default function AIChatWidget() {
   return (
     <div
       ref={launcherRef}
+      data-chat-state={open ? "open" : "closed"}
       className="fixed bottom-20 right-3 z-[90] touch-none select-none sm:bottom-6 sm:right-6"
       style={position ? { left: position.left, top: position.top, right: "auto", bottom: "auto" } : undefined}
     >
@@ -359,7 +362,7 @@ export default function AIChatWidget() {
           aria-label="Ẩn linh vật trong lần truy cập này"
           title="Ẩn linh vật"
           onPointerDown={(event) => event.stopPropagation()}
-          onClick={() => setHidden(true)}
+          onClick={() => { setHidden(true); setOpen(false); }}
           className="absolute -right-2 -top-2 rounded-full bg-surface-container-lowest p-1.5 text-on-surface-variant shadow-md ring-1 ring-outline-variant/20 transition hover:text-error"
         >
           <EyeOff className="h-3.5 w-3.5" />

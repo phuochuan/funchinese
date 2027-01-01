@@ -1,5 +1,7 @@
 "use client";
 
+import "./practice.css";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiPath } from "@/lib/app-url";
 import {
@@ -8,7 +10,6 @@ import {
 } from "@/lib/translation/contracts";
 
 const directionLabel = (direction: Direction) => direction === "vi-zh" ? "Việt → Trung" : "Trung → Việt";
-const button = "rounded-xl bg-primary px-5 py-3 text-sm font-bold text-on-primary disabled:opacity-50";
 const outlineButton = "rounded-xl border border-outline-variant/40 px-4 py-2 text-sm font-semibold disabled:opacity-50";
 const panel = "rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-5 md:p-6";
 const criterionLabels: Record<keyof Feedback["criteria"], string> = {
@@ -263,151 +264,429 @@ export default function TranslationPage() {
   }
 
   const completed = session?.status === "translation_done";
-  const grading = session?.status === "translation_grading";
   const waiting = !!operation || !!generatingId || !!gradingId;
   const locked = busy || waiting;
   const readyToSubmit = [submission.answers.s1, submission.answers.s2, submission.answers.s3, submission.answers.p1]
     .every((answer) => answer.trim()) && (submission.skipWriting || !!submission.answers.w1.trim());
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 text-on-surface md:px-8 md:py-10">
-      <header className="space-y-2">
-        <p className="text-xs font-bold uppercase tracking-widest text-primary">Việt ↔ Trung</p>
-        <h1 className="text-2xl font-extrabold md:text-3xl">Luyện dịch & viết theo đề</h1>
-        <p className="text-sm leading-6 text-on-surface-variant">Luyện câu, dịch đoạn văn và viết một đoạn tiếng Trung về sự kiện theo ngày.</p>
-      </header>
-
-      {error && <div role="alert" className="rounded-xl border border-error/30 bg-error/5 p-4 text-sm text-error">{error}</div>}
-      {loading && <p role="status" className="text-sm">Đang tải lớp học và lịch sử luyện tập…</p>}
-      {waiting && <WaitingCard grading={operation === "evaluation" || !!gradingId} paused={pollingPaused}
-        retry={() => { setError(""); setPollingPaused(false); }} />}
-      {!overview && !loading && <button className={outlineButton} onClick={() => {
-        setError(""); setLoading(true);
-        void loadOverview().catch((reason: Error) => setError(reason.message)).finally(() => setLoading(false));
-      }}>Thử tải lại</button>}
-
-      {!session && overview && (
-        <section className={panel}>
-          <h2 className="font-bold">Bài luyện mới</h2>
-          {overview.profile ? <p className="mt-2 text-sm text-on-surface-variant">
-            {overview.profile.className} · {overview.profile.level} · Nội dung từ bài đã học và các lớp thấp hơn.
-          </p> : <p className="mt-2 text-sm text-on-surface-variant">Bạn cần tham gia lớp đang học có cấp HSK và có bài đã mở để bắt đầu.</p>}
-          <div className="my-5 flex flex-wrap gap-3" role="group" aria-label="Chọn chiều dịch">
-            {(["vi-zh", "zh-vi"] as Direction[]).map((value) => (
-              <button key={value} disabled={locked} aria-pressed={direction === value}
-                onClick={() => setDirection(value)} className={direction === value ? button : outlineButton}>
-                {directionLabel(value)}
-              </button>
-            ))}
+    <div className="translation-practice">
+      <div>
+        {error && (
+          <div role="alert" className="rounded-xl border border-error/30 bg-error/5 p-4 text-sm text-error">
+            {error}
           </div>
-          <p className="mb-5 text-sm leading-6 text-on-surface-variant">
-            Part 1: 3 câu ngắn · Part 2: 1 đoạn văn · Part 3: 1 đoạn viết theo đề (có thể bỏ qua).
-            Điểm dịch là trung bình Part 1 và Part 2. Điểm viết được tính riêng.
+        )}
+        {loading && (
+          <p role="status" className="text-sm">
+            Đang tải lớp học và lịch sử luyện tập…
           </p>
-          <button className={button} disabled={locked || !overview.profile} onClick={() => void start()}>
-            {waiting ? "Đang chuẩn bị bài luyện…" : "Tạo bài luyện"}
+        )}
+        {waiting && (
+          <WaitingCard
+            grading={operation === "evaluation" || !!gradingId}
+            paused={pollingPaused}
+            retry={() => {
+              setError("");
+              setPollingPaused(false);
+            }}
+          />
+        )}
+        {!overview && !loading && (
+          <button
+            className={outlineButton}
+            onClick={() => {
+              setError("");
+              setLoading(true);
+              void loadOverview()
+                .catch((reason: Error) => setError(reason.message))
+                .finally(() => setLoading(false));
+            }}
+          >
+            Thử tải lại
           </button>
-        </section>
-      )}
+        )}
 
-      {session && (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <button className={outlineButton} disabled={locked || unsaved} onClick={() => {
-              setSession(null); setError(""); void loadOverview().catch((reason: Error) => setError(reason.message));
-            }}>← Danh sách bài luyện</button>
-            <p className="text-sm text-on-surface-variant">{session.level} · {directionLabel(session.direction)} · {session.date}</p>
-          </div>
-
-          {session.result && (
-            <section className={`${panel} border-primary/30`} aria-label="Kết quả luyện tập">
-              <h2 className="font-bold">Kết quả của bạn</h2>
-              <p className="mt-3 text-3xl font-extrabold text-primary">{session.result.translationScore}<span className="text-base">/100 điểm dịch</span></p>
-              <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                {[
-                  ["Part 1 · Dịch câu", session.result.partScores.sentences],
-                  ["Part 2 · Dịch đoạn", session.result.partScores.paragraph],
-                  ["Part 3 · Viết theo đề", session.result.partScores.writing],
-                ].map(([label, score]) => <div key={label} className="rounded-xl bg-surface-container p-3">
-                  <p className="text-xs text-on-surface-variant">{label}</p>
-                  <p className="mt-1 font-bold">{score === null ? "Đã bỏ qua" : `${score}/100`}</p>
-                </div>)}
+        {!session && overview && (
+          <>
+            <header className="hero">
+              <div>
+                <div className="eyebrow">Việt ↔ Trung {overview.profile && `· ${overview.profile.level}`}</div>
+                <h1>Luyện dịch & viết ✨</h1>
+                <p>Rèn cách diễn đạt tự nhiên qua từng câu, từng đoạn văn.</p>
               </div>
-              <p className="mt-3 text-xs text-on-surface-variant">Điểm viết tính riêng. AI chấp nhận nhiều cách diễn đạt đúng; bài tham khảo là một cách trả lời.</p>
-            </section>
-          )}
-
-          {([1, 2, 3] as const).map((part) => (
-            <section key={part} className={panel}>
-              <h2 className="text-lg font-bold">Part {part} · {part === 1 ? "Dịch câu" : part === 2 ? "Dịch đoạn văn" : "Viết theo đề"}</h2>
-              {part === 3 && (
-                <div className="mt-3 space-y-3">
-                  <p className="text-sm leading-6 text-on-surface-variant">Đề viết dựa trên sự kiện lịch sử cùng ngày/tháng với ngày luyện tập. Chỉ viết một đoạn bằng tiếng Trung.</p>
-                  <a href={session.event.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-sm font-semibold text-primary underline">Xem nguồn sự kiện ↗</a>
-                  {!completed && <label className="flex items-center gap-3 text-sm font-semibold">
-                    <input type="checkbox" checked={submission.skipWriting} disabled={busy || grading}
-                      onChange={(event) => {
-                        const next = { ...submission, skipWriting: event.target.checked };
-                        revision.current += 1;
-                        setSubmission(next); persistDraft(next);
-                      }} className="h-4 w-4 accent-primary" />
-                    Bỏ qua Part 3 (không ảnh hưởng điểm dịch)
-                  </label>}
+              <div className="hero-art" aria-hidden>
+                📚
+              </div>
+            </header>
+            <div className="section-title">
+              <h2>Bắt đầu buổi học</h2>
+              <span className="subtle">Một chút mỗi ngày là đủ tốt rồi!</span>
+            </div>
+            <section className="create-card">
+              <div className="create-copy">
+                <div className="create-icon" aria-hidden>
+                  ✍️
                 </div>
-              )}
-              <div className="mt-5 space-y-6">
-                {session.questions.filter((question) => question.part === part).map((question, index) => {
-                  const feedback = session.result?.items.find((item) => item.questionId === question.id);
-                  const skipped = part === 3 && submission.skipWriting;
-                  return <article key={question.id} className="rounded-xl border border-outline-variant/20 p-4">
-                    <label htmlFor={`answer-${question.id}`} className="block">
-                      <span className="text-xs font-bold text-primary">{part === 1 ? `Câu ${index + 1}` : part === 2 ? "Đoạn văn cần dịch" : "Đề viết hôm nay"}</span>
-                      <span className="mt-3 block whitespace-pre-wrap break-words text-base leading-8">{question.source}</span>
-                    </label>
-                    {skipped ? <p className="mt-4 text-sm text-on-surface-variant">Bạn đã chọn bỏ qua phần viết.</p> : <>
-                      <p className="mb-2 mt-4 text-xs font-semibold text-on-surface-variant">{completed ? "Bài làm của bạn" : `Viết ${part === 3 || session.direction === "vi-zh" ? "tiếng Trung" : "tiếng Việt"} bên dưới`}</p>
-                      <textarea id={`answer-${question.id}`} value={submission.answers[question.id]}
-                        onChange={(event) => {
-                          revision.current += 1; setUnsaved(true); setSaveState("Có thay đổi chưa lưu");
-                          setSubmission((previous) => ({ ...previous, answers: { ...previous.answers, [question.id]: event.target.value } }));
-                        }} onBlur={() => { if (unsaved && !busy) persistDraft(submission); }}
-                        disabled={busy || grading} readOnly={completed}
-                        maxLength={part === 1 ? 1000 : 4000} rows={part === 1 ? 2 : 5}
-                        className="w-full resize-y rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-3 leading-8 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
-                      />
-                    </>}
-                    {feedback && <FeedbackView item={feedback} />}
-                  </article>;
-                })}
+                <div>
+                  <h3>Bài luyện mới</h3>
+                  <p>
+                    {overview.profile
+                      ? `${overview.profile.level} · ${overview.profile.className} · Nội dung từ bài đã học và các lớp thấp hơn.`
+                      : "Bạn cần tham gia lớp đang học có cấp HSK và có bài đã mở để bắt đầu."}
+                  </p>
+                  <p className="mt-1">3 câu ngắn · 1 đoạn văn · 1 bài viết tùy chọn</p>
+                  <div className="directions" role="group" aria-label="Chọn chiều dịch">
+                    {(["vi-zh", "zh-vi"] as const).map((value) => (
+                      <button
+                        key={value}
+                        disabled={locked}
+                        aria-pressed={direction === value}
+                        onClick={() => setDirection(value)}
+                      >
+                        {directionLabel(value)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
+              <button className="primary" disabled={locked || !overview.profile} onClick={start}>
+                Tạo bài luyện →
+              </button>
             </section>
-          ))}
+            <div className="section-title">
+              <h2>Lịch sử luyện tập</h2>
+              <span className="subtle">{overview.history.items.length} bài gần đây</span>
+            </div>
+            {!overview.history.items.length && (
+              <p>Chưa có bài luyện. Bắt đầu với hướng dịch bạn muốn luyện nhé.</p>
+            )}
+            <div className="history">
+              {overview.history.items.map((item) => (
+                <button
+                  className="history-card"
+                  key={item.id}
+                  disabled={locked}
+                  onClick={() => openSession(item.id)}
+                >
+                  <span className="history-icon" aria-hidden>
+                    {item.status === "translation_done" ? "文" : "✎"}
+                  </span>
+                  <span className="history-info">
+                    <b>
+                      {directionLabel(item.direction)} · {item.level}
+                    </b>
+                    <small>
+                      {new Date(item.createdAt).toLocaleString("vi-VN", {
+                        timeZone: "Asia/Ho_Chi_Minh",
+                        dateStyle: "short",
+                        timeStyle: "short",
+                      })}
+                    </small>
+                  </span>
+                  <span className="link">
+                    {item.status === "translation_done"
+                      ? `${item.score}/100 · Xem bài`
+                      : item.status === "translation_grading"
+                        ? "Đang chấm"
+                        : "Tiếp tục →"}
+                  </span>
+                </button>
+              ))}
+            </div>
+            {overview.history.hasMore && (
+              <button
+                className="secondary mt-4"
+                disabled={locked}
+                onClick={() => {
+                  setBusy(true);
+                  void loadOverview(overview.history.page + 1)
+                    .catch((reason: Error) => setError(reason.message))
+                    .finally(() => setBusy(false));
+                }}
+              >
+                Xem thêm bài luyện
+              </button>
+            )}
+          </>
+        )}
 
-          {!completed && !grading && <div className="flex flex-wrap items-center gap-3 pb-6">
-            <button className={button} disabled={busy || !readyToSubmit} onClick={() => void submit()}>
-              {busy ? "AI đang chấm bài…" : "Nộp bài & xem nhận xét"}
-            </button>
-            <button className={outlineButton} disabled={busy} onClick={() => persistDraft(submission)}>Lưu nháp</button>
-            <span role="status" className="text-xs text-on-surface-variant">{saveState}</span>
-          </div>}
-        </>
-      )}
+        {session && !waiting && (
+          <>
+            <div className="exercise-head">
+              <button
+                className="back"
+                disabled={locked || unsaved}
+                onClick={() => {
+                  setSession(null);
+                  setError("");
+                  document.querySelector("main")?.scrollTo(0, 0);
+                  void loadOverview().catch((reason: Error) => setError(reason.message));
+                }}
+              >
+                ← Danh sách bài luyện
+              </button>
+              <div className="exercise-meta">
+                <b>{session.level}</b> · {directionLabel(session.direction)} · {session.date}
+              </div>
+            </div>
+            {session.result && (
+              <section className={`${panel} border-primary/30`} aria-label="Kết quả luyện tập">
+                <h2 className="font-bold">Kết quả của bạn</h2>
+                <p className="mt-3 text-3xl font-extrabold text-primary">
+                  {session.result.translationScore}
+                  <span className="text-base">/100 điểm dịch</span>
+                </p>
+                <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                  {[
+                    ["Part 1 · Dịch câu", session.result.partScores.sentences],
+                    ["Part 2 · Dịch đoạn", session.result.partScores.paragraph],
+                    ["Part 3 · Viết theo đề", session.result.partScores.writing],
+                  ].map(([label, score]) => (
+                    <div key={label} className="rounded-xl bg-surface-container p-3">
+                      <p className="text-xs text-on-surface-variant">{label}</p>
+                      <p className="mt-1 font-bold">{score === null ? "Đã bỏ qua" : `${score}/100`}</p>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-3 text-xs text-on-surface-variant">
+                  Điểm viết tính riêng. AI chấp nhận nhiều cách diễn đạt đúng; bài tham khảo là một cách trả lời.
+                </p>
+              </section>
+            )}
 
-      {!session && overview && <section className={panel}>
-        <h2 className="font-bold">Lịch sử luyện tập</h2>
-        {!overview.history.items.length && <p className="mt-4 text-sm text-on-surface-variant">Chưa có bài luyện. Bắt đầu với hướng dịch bạn muốn luyện nhé.</p>}
-        <div className="mt-4 divide-y divide-outline-variant/20">
-          {overview.history.items.map((item) => <button key={item.id} disabled={locked}
-            onClick={() => void openSession(item.id)} className="flex w-full items-center justify-between gap-3 py-4 text-left disabled:opacity-50">
-            <span><span className="block text-sm font-semibold">{directionLabel(item.direction)} · {item.level}</span>
-              <span className="mt-1 block text-xs text-on-surface-variant">{new Date(item.createdAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</span></span>
-            <span className="text-sm font-bold text-primary">{item.status === "translation_done" ? `${item.score}/100 · Xem bài` : item.status === "translation_grading" ? "Đang chấm" : "Tiếp tục →"}</span>
-          </button>)}
-        </div>
-        {overview.history.hasMore && <button className={`${outlineButton} mt-4`} disabled={locked} onClick={() => {
-          setBusy(true); void loadOverview(overview.history.page + 1).catch((reason: Error) => setError(reason.message)).finally(() => setBusy(false));
-        }}>Xem thêm bài luyện</button>}
-      </section>}
+            {completed ? (
+              session.questions.map((question, index) => {
+                const feedback = session.result?.items.find((item) => item.questionId === question.id);
+                return (
+                  <article className="task-card mt-4" key={question.id}>
+                    <div className="question">
+                      <small>{stepLabel(index)}</small>
+                      {question.source}
+                    </div>
+                    {question.part === 3 && (
+                      <a className="link" href={session.event.sourceUrl} target="_blank" rel="noopener noreferrer">
+                        Xem nguồn sự kiện ↗
+                      </a>
+                    )}
+                    <p className="subtle mt-3">Bài làm của bạn</p>
+                    <p className="whitespace-pre-wrap break-words">
+                      {question.part === 3 && submission.skipWriting
+                        ? "Đã bỏ qua"
+                        : submission.answers[question.id]}
+                    </p>
+                    {feedback && <FeedbackView item={feedback} />}
+                  </article>
+                );
+              })
+            ) : (
+              <Practice
+                session={session}
+                submission={submission}
+                saveState={saveState}
+                ready={readyToSubmit}
+                submit={submit}
+                save={() => persistDraft(submission)}
+                onBlur={() => {
+                  if (unsaved && !busy) persistDraft(submission);
+                }}
+                change={(next, save) => {
+                  revision.current += 1;
+                  setUnsaved(true);
+                  setSaveState("Có thay đổi chưa lưu");
+                  setSubmission(next);
+                  if (save) persistDraft(next);
+                }}
+              />
+            )}
+          </>
+        )}
+      </div>
     </div>
+  );
+}
+
+function stepLabel(index: number) {
+  return index < 3 ? `Câu ${index + 1}` : index === 3 ? "Đoạn văn cần dịch" : "Đề viết hôm nay";
+}
+
+function Practice({
+  session,
+  submission,
+  saveState,
+  ready,
+  change,
+  onBlur,
+  save,
+  submit,
+}: {
+  session: PublicSession;
+  submission: Submission;
+  saveState: string;
+  ready: boolean;
+  change: (value: Submission, save?: boolean) => void;
+  onBlur: () => void;
+  save: () => void;
+  submit: () => void;
+}) {
+  const { answers, skipWriting } = submission;
+  const [step, setStep] = useState(() => {
+    const missing = session.questions.findIndex((q) => !answers[q.id].trim());
+    return missing < 0 ? 4 : missing;
+  });
+  const { id, part, source } = session.questions[step];
+  const language = part === 3 || session.direction === "vi-zh" ? "tiếng Trung" : "tiếng Việt";
+  const titles = ["Dịch câu", "Dịch đoạn văn", "Viết theo đề"];
+  const [confirmed, setConfirmed] = useState(step);
+  const progress = session.questions.slice(0, confirmed).filter((q) => answers[q.id].trim()).length;
+  const skipped = part === 3 && skipWriting;
+  const field = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    field.current?.focus({ preventScroll: true });
+    document.querySelector("main")?.scrollTo(0, 0);
+  }, [step]);
+  return (
+    <>
+      <header className="hero">
+        <div>
+          <div className="eyebrow">Buổi luyện hôm nay</div>
+          <h1>Chậm mà chắc 🌱</h1>
+          <p>Viết câu trả lời bằng {language}. Bạn có thể lưu nháp bất cứ lúc nào.</p>
+        </div>
+      </header>
+      <div className="work-layout">
+        <div className="work-main">
+          <div className="progress-card">
+            <div className="progress-top">
+              <b>Tiến độ bài luyện</b>
+              <span aria-live="polite">{progress} / 4 câu & đoạn đã hoàn thành</span>
+            </div>
+            <div className="progress-track">
+              <i style={{ width: `${progress * 25}%` }} />
+            </div>
+          </div>
+          <section className="task-card">
+            <div className="task-title">
+              <div className="number">0{part}</div>
+              <h3>
+                Part {part} · {titles[part - 1]}
+              </h3>
+              <span>{part === 1 ? `Câu ${step + 1} / 3` : part === 3 ? "Tùy chọn" : "1 đoạn"}</span>
+            </div>
+            <label className="question" htmlFor="translation-answer">
+              <small>{stepLabel(step)}</small>
+              {source}
+            </label>
+            {part === 3 && (
+              <div className="mb-4 space-y-3">
+                <a className="link" href={session.event.sourceUrl} target="_blank" rel="noopener noreferrer">
+                  Xem nguồn sự kiện ↗
+                </a>
+                <label className="flex gap-2 items-center">
+                  <input
+                    type="checkbox"
+                    checked={skipWriting}
+                    onChange={(e) => change({ ...submission, skipWriting: e.target.checked }, true)}
+                  />
+                  Bỏ qua Part 3 (không ảnh hưởng điểm dịch)
+                </label>
+              </div>
+            )}
+            {!skipped && (
+              <textarea
+                key={id}
+                ref={field}
+                className="answer"
+                id="translation-answer"
+                placeholder={`Nhập câu trả lời bằng ${language}…`}
+                value={answers[id]}
+                maxLength={part === 1 ? 1000 : 4000}
+                rows={part === 1 ? 3 : 6}
+                onChange={(e) => change({ ...submission, answers: { ...answers, [id]: e.target.value } })}
+                onBlur={onBlur}
+              />
+            )}
+            <div className="step-actions">
+              {step === 0 ? (
+                <span className="step-hint">Hãy hoàn thành câu này để mở câu tiếp theo.</span>
+              ) : (
+                <button className="secondary" onClick={() => setStep(step - 1)}>
+                  ← {step === 4 ? "Xem lại Part 2" : "Câu trước"}
+                </button>
+              )}
+              {step < 4 && (
+                <button
+                  className="primary"
+                  disabled={!answers[id].trim()}
+                  onClick={() => {
+                    setConfirmed(Math.max(confirmed, step + 1));
+                    setStep(step + 1);
+                  }}
+                >
+                  {step === 3 ? "Hoàn thành đoạn văn" : `Hoàn thành câu ${step + 1}`} →
+                </button>
+              )}
+            </div>
+            {part === 1 && (
+              <div className="step-dots" aria-hidden>
+                {[0, 1, 2].map((i) => (
+                  <span key={i} className={i === step ? "current" : i < step ? "done" : ""}>
+                    {i + 1}
+                  </span>
+                ))}
+              </div>
+            )}
+          </section>
+          {part === 1 && (
+            <div className="task-card subtle">🔒 Part 2 · Dịch đoạn văn sẽ mở khi bạn hoàn thành 3 câu.</div>
+          )}
+          <div className="bottom-actions">
+            <button className="secondary" onClick={save}>
+              Lưu nháp
+            </button>
+            <button className="primary" disabled={!ready || step < 4} onClick={submit}>
+              Nộp bài & xem nhận xét →
+            </button>
+          </div>
+          <p role="status" className="subtle mt-2 text-right">
+            {saveState}
+          </p>
+        </div>
+        <aside className="work-aside">
+          <div className="side-card">
+            <h3>Cấu trúc bài luyện</h3>
+            <div className="part-list">
+              {titles.map((title, i) => (
+                <div className="part" key={title}>
+                  <div className="part-dot">{i + 1}</div>
+                  <div>
+                    <b>{title}</b>
+                    {
+                      ["3 câu ngắn · làm lần lượt", "Mở sau khi hoàn thành Part 1", "Tùy chọn · tính điểm riêng"][
+                        i
+                      ]
+                    }
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="side-card">
+            <h3>💡 Mẹo nhỏ</h3>
+            <p>
+              Đừng quá lo nếu chưa nhớ hết từ vựng. Hãy thử viết câu đơn giản trước, sau đó kiểm tra lại ngữ pháp
+              và cách dùng từ.
+            </p>
+          </div>
+          <div className="ai-card">
+            <div className="ai-title">✨ FunChinese AI</div>
+            <p>Cần gợi ý từ vựng hoặc giải thích cấu trúc câu?</p>
+            <button onClick={() => window.dispatchEvent(new Event("funchinese:open-chat"))}>
+              Hỏi trợ lý AI →
+            </button>
+          </div>
+        </aside>
+      </div>
+    </>
   );
 }
